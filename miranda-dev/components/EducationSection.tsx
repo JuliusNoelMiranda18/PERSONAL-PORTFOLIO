@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { StarIcon, StarFillIcon, GraphIcon, CalendarIcon, CheckCircleFillIcon } from "@primer/octicons-react";
 import ThemedImage from "@/components/ThemedImage";
 import { CONTENT } from "@/lib/content";
@@ -82,7 +82,7 @@ const LINES: { words: string[]; dir: "left" | "right"; speed: number }[] = [
   },
 ];
 
-function MarqueeLine({ words, dir, speed }: (typeof LINES)[number]) {
+function MarqueeLine({ words, dir, speed, k }: (typeof LINES)[number] & { k: number }) {
   const group = (
     <div className="flex shrink-0 items-center" aria-hidden>
       {words.map((w) => (
@@ -94,7 +94,7 @@ function MarqueeLine({ words, dir, speed }: (typeof LINES)[number]) {
     </div>
   );
   return (
-    <div className="edu-line overflow-hidden" style={{ "--from": dir === "right" ? "14vw" : "-14vw" } as React.CSSProperties}>
+    <div className="edu-line overflow-hidden" style={{ "--from": dir === "right" ? "30vw" : "-30vw", "--drift": dir === "right" ? "-22vw" : "22vw", "--k": k } as React.CSSProperties}>
       <div
         className={`edu-track flex w-max ${dir === "right" ? "edu-track-rev" : ""}`}
         style={{ "--dur": `${speed}s` } as React.CSSProperties}
@@ -121,7 +121,7 @@ function SchoolEntryCard({ school, index }: { school: SchoolEntry; index: number
   return (
     <li
       className="edu-in relative pl-10 md:pl-14"
-      style={{ "--r": `${index * 10}%` } as React.CSSProperties}
+      style={{ "--k": 0.45 + index * 0.3, "--drift": index === 0 ? "-30px" : "-110px" } as React.CSSProperties}
     >
       {/* logo on the rail */}
       <span className="absolute left-0 top-5 z-10 flex h-10 w-10 -translate-x-1/2 items-center justify-center overflow-hidden rounded-full border-2 border-line-strong bg-surface md:h-11 md:w-11">
@@ -135,7 +135,7 @@ function SchoolEntryCard({ school, index }: { school: SchoolEntry; index: number
         />
       </span>
 
-      <article className="edu-card group relative overflow-hidden rounded-xl border border-line bg-bg/80 p-4 backdrop-blur-md md:p-5">
+      <article className="edu-card group relative overflow-hidden rounded-xl border border-line p-4 backdrop-blur-md md:p-5">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-muted">
             <GraphIcon size={14} />
@@ -190,10 +190,37 @@ function SchoolEntryCard({ school, index }: { school: SchoolEntry; index: number
  * and the schools as a timeline on the right.
  */
 export default function EducationSection() {
+  const ref = useRef<HTMLElement>(null);
+
+  /* Triggers the timed entrance once the section is on screen, and publishes --d (0→1 across the screen) for the parallax drift. */
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const update = () => {
+      const r = el.getBoundingClientRect();
+      const vh = window.innerHeight;
+      // Play the entrance once the section is well into the screen; reset after it has left so it replays.
+      if (r.top < vh * 0.6) el.dataset.shown = "true";
+      else if (r.top > vh * 1.1) el.dataset.shown = "false";
+      if (!reduce) {
+        const d = Math.min(1, Math.max(0, (vh - r.top) / (vh + r.height)));
+        el.style.setProperty("--d", String(d));
+      }
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, []);
+
   return (
-    <section id="education" className="relative flex min-h-[calc(100svh-7.5rem)] flex-col justify-center overflow-hidden pb-16 pt-12 md:pb-20 md:pt-14">
+    <section ref={ref} id="education" className="relative flex min-h-[calc(100svh-7.5rem)] flex-col justify-center overflow-hidden pb-16 pt-12 md:pb-20 md:pt-14">
       <div className="mx-auto w-full max-w-[1280px] px-4 md:px-8">
-        <div className="reveal">
+        <div className="edu-head" style={{ "--k": 0 } as React.CSSProperties}>
           <h2 className="text-2xl font-semibold tracking-[-0.02em]">{CONTENT.education.title}</h2>
           <p className="mt-1 text-muted">{CONTENT.education.subtitle}</p>
         </div>
@@ -206,13 +233,16 @@ export default function EducationSection() {
           className="edu-lines pointer-events-none absolute inset-x-0 top-0 flex h-[26rem] flex-col justify-center gap-1 lg:inset-y-0 lg:h-auto"
         >
           {LINES.map((l, i) => (
-            <MarqueeLine key={i} {...l} />
+            <MarqueeLine key={i} {...l} k={i * 0.12} />
           ))}
         </div>
 
         <div className="relative mx-auto grid w-full max-w-[1280px] grid-cols-1 items-center gap-10 px-4 md:px-8 lg:grid-cols-[minmax(300px,480px)_1fr] lg:gap-10">
-          <div className="obl-wrap mx-auto w-full max-w-[340px] lg:max-w-[min(100%,calc((100svh-16rem)*0.868))]">
-            <Oblation />
+          <div className="relative mx-auto w-full max-w-[340px] lg:max-w-[min(100%,calc((100svh-16rem)*0.868))]">
+            <div aria-hidden className="obl-glow" style={{ "--k": 0.1 } as React.CSSProperties} />
+            <div className="obl-wrap" style={{ "--k": 0.25 } as React.CSSProperties}>
+              <Oblation />
+            </div>
           </div>
           <ol className="relative ml-5 flex flex-col gap-4 border-l border-line md:ml-6">
             {EDUCATION_DATA.map((school, i) => (

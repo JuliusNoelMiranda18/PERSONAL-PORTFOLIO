@@ -28,7 +28,8 @@ export default function OverviewPanel() {
   const [isDark, setIsDark] = useState(true);
   const animIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const hoveringRef = useRef(false);
+  const playingRef = useRef(false);
+  const [isPlaying, setIsPlaying] = useState(false);
   const floatTimerRef = useRef<NodeJS.Timeout | null>(null);
   const floatCount = useRef(0);
   const [floaters, setFloaters] = useState<{ id: number; text: string; x: number }[]>([]);
@@ -47,7 +48,7 @@ export default function OverviewPanel() {
       img.src = src;
     });
 
-    // Load the song up front and buffer around 2:00 so the first hover plays instantly
+    // Load the song up front so the first click plays instantly
     const audio = new Audio("/audio/needy-chorus.mp3");
     audio.preload = "auto";
     audio.volume = 0.7;
@@ -63,56 +64,49 @@ export default function OverviewPanel() {
     return () => {
       observer.disconnect();
       audio.pause();
+      if (floatTimerRef.current) clearInterval(floatTimerRef.current);
+      if (animIntervalRef.current) clearInterval(animIntervalRef.current);
     };
   }, []);
 
   const activeFrames = isDark ? DARK_DITHER_FRAMES : RED_DITHER_FRAMES;
 
-  const handleMouseEnter = () => {
-    hoveringRef.current = true;
+  const stop = () => {
+    playingRef.current = false;
     const audio = audioRef.current;
     if (audio) {
-      const start = () => {
-        if (!hoveringRef.current) return;
-        // Only seek when needed: seeking drops readyState and can stall playback
-        if (audio.currentTime > SONG_START + 0.1) audio.currentTime = SONG_START;
-        audio.play().catch(() => {
-          // Autoplay blocked (no click/tap/key on the page yet): retry on the first gesture
-          const retry = () => {
-            if (hoveringRef.current) audio.play().catch(() => {});
-          };
-          window.addEventListener("pointerdown", retry, { once: true });
-          window.addEventListener("keydown", retry, { once: true });
-        });
-      };
-      // If the file is still loading, start as soon as it can play
-      if (audio.readyState >= 3) start();
-      else audio.addEventListener("canplay", start, { once: true });
+      audio.pause();
+      audio.currentTime = SONG_START;
     }
-
     if (floatTimerRef.current) clearInterval(floatTimerRef.current);
+    floatTimerRef.current = null;
+    if (animIntervalRef.current) clearInterval(animIntervalRef.current);
+    animIntervalRef.current = null;
+    setCurrentFrame(0);
+    setIsPlaying(false);
+  };
+
+  const start = () => {
+    playingRef.current = true;
+    setIsPlaying(true);
+    const audio = audioRef.current;
+    if (audio) {
+      audio.onended = stop;
+      // Called from a click, so the browser always allows playback
+      audio.play().catch(() => {});
+    }
     floatTimerRef.current = setInterval(() => {
       const id = floatCount.current++;
       setFloaters((f) => [...f, { id, text: NOTES[id % NOTES.length], x: 10 + Math.random() * 60 }]);
       setTimeout(() => setFloaters((f) => f.filter((i) => i.id !== id)), 4200);
     }, 900);
-    if (animIntervalRef.current) clearInterval(animIntervalRef.current);
     animIntervalRef.current = setInterval(() => {
       setCurrentFrame((prev) => (prev + 1) % activeFrames.length);
     }, 250);
   };
 
-  const handleMouseLeave = () => {
-    hoveringRef.current = false;
-    audioRef.current?.pause();
-    if (floatTimerRef.current) clearInterval(floatTimerRef.current);
-    floatTimerRef.current = null;
-    if (animIntervalRef.current) {
-      clearInterval(animIntervalRef.current);
-      animIntervalRef.current = null;
-    }
-    setCurrentFrame(0);
-  };
+  /** Click toggles the song, floating notes and dither animation together. */
+  const toggle = () => (playingRef.current ? stop() : start());
 
   return (
     <div
@@ -126,8 +120,17 @@ export default function OverviewPanel() {
             <div
               className="enter-pop relative cursor-pointer select-none"
               style={{ width: "100%", aspectRatio: "1 / 1", padding: 14 }}
-              onMouseEnter={handleMouseEnter}
-              onMouseLeave={handleMouseLeave}
+              role="button"
+              tabIndex={0}
+              aria-pressed={isPlaying}
+              aria-label="Play the song"
+              onClick={toggle}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  toggle();
+                }
+              }}
             >
               <div
                 aria-hidden
@@ -153,7 +156,7 @@ export default function OverviewPanel() {
                   border: "1px solid var(--border)",
                 }}
               >
-                hover me ♪
+                {isPlaying ? "click to stop ♪" : "click me ♪"}
               </span>
               <div
                 className="w-full h-full rounded-full flex items-center justify-center overflow-hidden"

@@ -203,7 +203,6 @@ svg {
   position: relative;
   z-index: 10;
   background-color: var(--bg);
-  border-top: 1px solid var(--border);
   border-radius: 16px 16px 0 0;
 }
 
@@ -364,7 +363,7 @@ svg {
 }
 /* First section under the curtain: land with its rounded top edge hidden behind the header. */
 #education {
-  scroll-margin-top: 1.5rem;
+  scroll-margin-top: -1.5rem;
 }
 .edu-lines {
   mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
@@ -381,6 +380,7 @@ svg {
   filter: drop-shadow(0 20px 40px color-mix(in srgb, var(--text) 25%, transparent));
 }
 .edu-card {
+  background-color: color-mix(in srgb, var(--bg) var(--edu-card-opacity, 96%), transparent);
   transition: transform 220ms var(--ease-out), border-color 150ms ease;
 }
 @media (hover: hover) {
@@ -409,32 +409,85 @@ svg {
   .obl-art { animation: obl-shine 7s ease-in-out infinite, obl-float 7s ease-in-out infinite; }
 }
 
-/* Education entrance: lines slide in from alternating sides, the Oblation rises, cards follow. */
-@keyframes edu-line-in {
-  from { opacity: 0; translate: var(--from, -12vw) 0; }
+/* Education parallax, driven by JS (see EducationSection): the section publishes
+   --p (0 before it enters the screen → 1 once in place) and --d (0 → 1 while it crosses the screen).
+   Each layer derives its own --e from --p with a stagger --k, so nothing shows until you arrive. */
+.obl-glow {
+  position: absolute;
+  inset: 0 -12% -6% -12%;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--text) 24%, transparent), transparent 72%);
 }
-@keyframes obl-rise {
-  from { opacity: 0; clip-path: inset(45% 0 0 0); translate: 0 70px; scale: 0.94; }
+/* Entrance is timed (not tied to scroll speed): once the section reaches its spot, the layers play in
+   one after another (--k sets the order). Scroll then only drives the parallax drift (transform). */
+#education {
+  /* ↓↓ Tune the Education entrance here ↓↓
+     --edu-speed: 1 = current, 0.5 = twice as fast, 2 = twice as slow.
+     --edu-stagger: gap between layers (0ms = all at once). */
+  --edu-speed: 2.3;
+  --edu-stagger: 1000ms;
+  /* Card background opacity: 100% = fully solid (words hidden behind), lower = words show through. */
+  --edu-card-opacity: 96%;
 }
-@keyframes edu-card-in {
-  from { opacity: 0; translate: 90px 0; scale: 0.97; }
+.edu-head,
+.edu-line,
+.obl-wrap,
+.obl-glow,
+.edu-in {
+  opacity: 0;
+  will-change: transform, opacity;
+  transition:
+    opacity calc(1000ms * var(--edu-speed)) ease-out,
+    translate calc(1400ms * var(--edu-speed)) var(--ease-out),
+    scale calc(1400ms * var(--edu-speed)) var(--ease-out),
+    clip-path calc(1600ms * var(--edu-speed)) var(--ease-out);
+  transition-delay: calc(var(--k, 0) * var(--edu-stagger));
 }
-@supports (animation-timeline: scroll()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .edu-line {
-      animation: edu-line-in linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 90%;
-    }
-    .obl-wrap {
-      animation: obl-rise linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 80%;
-    }
-    .edu-in {
-      animation: edu-card-in linear both;
-      animation-timeline: view();
-      animation-range: entry calc(10% + var(--r, 0%)) entry calc(70% + var(--r, 0%));
-    }
-  }
+#education[data-shown="true"] .edu-head,
+#education[data-shown="true"] .edu-line,
+#education[data-shown="true"] .obl-wrap,
+#education[data-shown="true"] .obl-glow,
+#education[data-shown="true"] .edu-in {
+  opacity: 1;
+}
+.edu-head {
+  translate: 0 32px;
+}
+.edu-line {
+  translate: var(--from, -30vw) 0;
+  transition-duration: calc(1000ms * var(--edu-speed)), calc(1800ms * var(--edu-speed)), calc(1800ms * var(--edu-speed)), calc(1600ms * var(--edu-speed));
+}
+.obl-wrap {
+  clip-path: inset(45% -10% -10% -10%);
+  translate: 0 100px;
+  scale: 0.9;
+}
+.obl-glow {
+  scale: 0.4;
+}
+.edu-in {
+  translate: 120px 0;
+  scale: 0.95;
+}
+#education[data-shown="true"] .edu-head,
+#education[data-shown="true"] .edu-line,
+#education[data-shown="true"] .obl-wrap,
+#education[data-shown="true"] .obl-glow,
+#education[data-shown="true"] .edu-in {
+  translate: 0 0;
+  scale: 1;
+}
+#education[data-shown="true"] .obl-wrap {
+  clip-path: inset(-10% -10% -10% -10%);
+}
+/* Scroll parallax (transform only, so it never fights the entrance) */
+.edu-head { transform: translateY(calc((var(--d, 0.5) - 0.5) * -60px)); }
+.edu-line { transform: translateX(calc((var(--d, 0.5) - 0.5) * var(--drift, 0px))); }
+.obl-wrap { transform: translateY(calc((var(--d, 0.5) - 0.5) * -140px)); }
+.obl-glow { transform: translateY(calc((var(--d, 0.5) - 0.5) * -240px)); }
+.edu-in { transform: translateY(calc((var(--d, 0.5) - 0.5) * var(--drift, -20px))); }
+
+@media (prefers-reduced-motion: reduce) {
+  .edu-head, .edu-line, .obl-wrap, .obl-glow, .edu-in { transition: none; }
 }
