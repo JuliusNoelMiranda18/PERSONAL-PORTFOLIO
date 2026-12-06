@@ -366,15 +366,6 @@ svg {
   background: color-mix(in srgb, var(--text) 55%, transparent);
   font-size: clamp(2.5rem, 6.8vw, 5.5rem);
 }
-/* Dotted grid behind the stage, like a terminal canvas */
-.edu-grid {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image: radial-gradient(color-mix(in srgb, var(--text) 22%, transparent) 1px, transparent 1.5px);
-  background-size: 22px 22px;
-  mask-image: radial-gradient(ellipse 80% 70% at 50% 50%, #000 30%, transparent 100%);
-}
 /* Land with the curtain's rounded top edge hidden just behind the sticky header (scroll-padding is 7.5rem). */
 #education {
   scroll-margin-top: -1rem;

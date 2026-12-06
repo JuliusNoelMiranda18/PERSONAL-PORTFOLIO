@@ -6,11 +6,12 @@ import { CONTENT } from "@/lib/content";
 /** Language share across the projects, like GitHub's repository "Languages" bar. */
 function languageBreakdown() {
   const counts = new Map<string, { color: string; n: number }>();
-  for (const p of CONTENT.projects.items) {
+  const known = CONTENT.projects.items.filter((p) => !p.language.startsWith("["));
+  for (const p of known) {
     const cur = counts.get(p.language) ?? { color: p.languageColor, n: 0 };
     counts.set(p.language, { ...cur, n: cur.n + 1 });
   }
-  const total = CONTENT.projects.items.length;
+  const total = known.length;
   return [...counts.entries()]
     .map(([name, { color, n }]) => ({ name, color, pct: (n / total) * 100 }))
     .sort((a, b) => b.pct - a.pct);

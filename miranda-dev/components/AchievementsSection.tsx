@@ -1,121 +1,87 @@
+/* eslint-disable @next/next/no-img-element */
 import React from "react";
-import {
-  BriefcaseIcon,
-  CalendarIcon,
-  TrophyIcon,
-  MortarBoardIcon,
-  VerifiedIcon,
-  CommentDiscussionIcon,
-} from "@primer/octicons-react";
+import { RepoIcon, CalendarIcon, CodeIcon, TrophyIcon, ImageIcon } from "@primer/octicons-react";
 import { CONTENT } from "@/lib/content";
 
-const KIND_ICON = {
-  work: BriefcaseIcon,
-  event: CalendarIcon,
-  award: TrophyIcon,
-  education: MortarBoardIcon,
-} as const;
+/** Badge tone per result tier; "champion" borrows the star color, the rest stay neutral. */
+const TIER_STYLE: Record<string, string> = {
+  champion: "border-star text-star",
+  podium: "border-star/60 text-star",
+  finalist: "border-line-strong text-fg",
+  invited: "border-line-strong text-fg",
+  participant: "border-line text-muted",
+};
 
 /**
- * Events & milestones as a GitHub "contribution activity" feed, then credentials and
- * testimonials (rendered as GitHub comments).
+ * Achievements as GitHub repository cards: a screenshot up top, then repo-style header
+ * (icon, name, outlined "Public"-style pill), description and a meta row.
  */
 export default function AchievementsSection() {
-  const { title, subtitle, activity, credentials, testimonials } = CONTENT.achievements;
+  const { title, subtitle, items } = CONTENT.achievements;
 
   return (
     <section id="achievements" className="mx-auto max-w-[1280px] px-4 py-16 md:px-8 md:py-24">
-      <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-10">
-        {/* Activity feed */}
-        <div className="lg:col-span-7">
-          <div className="reveal">
-            <h2 className="text-2xl font-semibold tracking-[-0.02em]">{title}</h2>
-            <p className="mt-1 text-muted">{subtitle}</p>
-          </div>
-
-          <div className="mt-8 flex flex-col gap-8">
-            {activity.map((group) => (
-              <div key={group.year}>
-                <h3 className="reveal flex items-center gap-3 text-sm font-semibold">
-                  {group.year}
-                  <span className="h-px flex-1 bg-line" />
-                </h3>
-                <ol className="relative mt-3 ml-4 border-l border-line">
-                  {group.entries.map((entry, i) => {
-                    const Icon = KIND_ICON[entry.kind];
-                    return (
-                      <li
-                        key={entry.title}
-                        className="reveal relative pb-5 pl-8 last:pb-0"
-                        style={{ "--r": `${i * 5}%` } as React.CSSProperties}
-                      >
-                        <span className="absolute -left-4 top-0 flex h-8 w-8 items-center justify-center rounded-full border border-line bg-surface text-muted">
-                          <Icon size={16} />
-                        </span>
-                        <p className="pt-1 font-semibold leading-snug text-pretty">{entry.title}</p>
-                        <p className="mt-0.5 text-sm text-muted text-pretty">{entry.detail}</p>
-                      </li>
-                    );
-                  })}
-                </ol>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-12 lg:col-span-5">
-          {/* Credentials */}
-          <div>
-            <div className="reveal">
-              <h2 className="text-2xl font-semibold tracking-[-0.02em]">{credentials.title}</h2>
-              <p className="mt-1 text-muted">{credentials.subtitle}</p>
-            </div>
-            <ul className="mt-6 flex flex-col divide-y divide-line overflow-hidden rounded-lg border border-line">
-              {credentials.items.map((c, i) => (
-                <li
-                  key={i}
-                  className="reveal flex items-center gap-3 px-4 py-3"
-                  style={{ "--r": `${i * 5}%` } as React.CSSProperties}
-                >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-muted">
-                    <VerifiedIcon size={16} />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">{c.title}</p>
-                    <p className="text-sm text-muted">
-                      {c.issuer} · {c.date}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Testimonials as GitHub comments */}
-          <div>
-            <div className="reveal">
-              <h2 className="text-2xl font-semibold tracking-[-0.02em]">{testimonials.title}</h2>
-              <p className="mt-1 text-muted">{testimonials.subtitle}</p>
-            </div>
-            <ul className="mt-6 flex flex-col gap-4">
-              {testimonials.items.map((t, i) => (
-                <li
-                  key={i}
-                  className="reveal overflow-hidden rounded-lg border border-line"
-                  style={{ "--r": `${i * 6}%` } as React.CSSProperties}
-                >
-                  <div className="flex items-center gap-2 border-b border-line bg-surface px-4 py-2 text-sm">
-                    <CommentDiscussionIcon size={16} className="text-muted" />
-                    <span className="font-semibold">{t.name}</span>
-                    <span className="truncate text-muted">{t.role}</span>
-                  </div>
-                  <blockquote className="px-4 py-3 leading-relaxed text-pretty">{t.quote}</blockquote>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
+      <div className="reveal">
+        <h2 className="text-2xl font-semibold tracking-[-0.02em]">{title}</h2>
+        <p className="mt-1 text-muted">{subtitle}</p>
       </div>
+
+      <ul className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {items.map((a, i) => (
+          <li
+            key={a.event}
+            className="reveal group flex flex-col overflow-hidden rounded-md border border-line bg-bg transition-colors duration-150 hover:border-line-strong"
+            style={{ "--r": `${(i % 3) * 6}%` } as React.CSSProperties}
+          >
+            {/* Picture */}
+            <div className="relative aspect-[4/3] overflow-hidden border-b border-line bg-surface">
+              {a.image ? (
+                <img
+                  src={a.image}
+                  alt={`${a.event}: ${a.result}`}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full object-cover transition-transform duration-300 ease-(--ease-out) motion-reduce:transition-none [@media(hover:hover)]:group-hover:scale-[1.03]"
+                  style={{ objectPosition: a.pos }}
+                />
+              ) : (
+                <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-muted">
+                  <ImageIcon size={28} />
+                  <span className="text-sm">[Photo coming soon]</span>
+                </div>
+              )}
+            </div>
+
+            {/* Repo-style body */}
+            <div className="flex flex-1 flex-col gap-3 p-4">
+              <div className="flex items-start gap-2">
+                <RepoIcon size={16} className="mt-1 shrink-0 text-muted" />
+                <h3 className="min-w-0 flex-1 text-balance font-semibold leading-snug text-link">{a.event}</h3>
+              </div>
+
+              <span
+                className={`inline-flex w-fit items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium ${TIER_STYLE[a.tier]}`}
+              >
+                <TrophyIcon size={12} />
+                {a.result}
+              </span>
+
+              <p className="text-sm leading-relaxed text-muted text-pretty">{a.detail}</p>
+
+              <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-xs text-muted">
+                <span className="inline-flex items-center gap-1.5">
+                  <CodeIcon size={14} />
+                  {a.project}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <CalendarIcon size={14} />
+                  {a.date}
+                </span>
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

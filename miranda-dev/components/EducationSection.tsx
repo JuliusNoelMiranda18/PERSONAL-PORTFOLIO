@@ -227,7 +227,6 @@ export default function EducationSection() {
       </div>
 
       <div className="relative mt-3 md:mt-4">
-        <div aria-hidden className="edu-grid" />
         {/* Word lines behind everything */}
         <div
           aria-hidden
