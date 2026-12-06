@@ -11,6 +11,12 @@ import { FaLinkedin, FaGithub } from "react-icons/fa";
 const DARK_DITHER_FRAMES = Array.from({ length: 14 }, (_, i) => `/profile/${i + 1}-dithered.jpg`);
 const RED_DITHER_FRAMES = Array.from({ length: 13 }, (_, i) => `/profile/profile-red/${i + 1}-dithered.jpg`);
 
+/** Music notes that float up while the song plays. */
+const NOTES = ["♪", "♫", "♬", "♩"];
+
+/** public/audio/needy-chorus.mp3 is the full song trimmed to start at 2:00 (small file = instant first play). */
+const SONG_START = 0;
+
 /** Stagger order for the `.enter` load animation (see globals.css). */
 const at = (i: number) => ({ "--i": i }) as React.CSSProperties;
 
@@ -22,6 +28,10 @@ export default function OverviewPanel() {
   const [isDark, setIsDark] = useState(true);
   const animIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const hoveringRef = useRef(false);
+  const floatTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const floatCount = useRef(0);
+  const [floaters, setFloaters] = useState<{ id: number; text: string; x: number }[]>([]);
 
   useEffect(() => {
     const checkDark = () => {
@@ -37,20 +47,55 @@ export default function OverviewPanel() {
       img.src = src;
     });
 
-    return () => observer.disconnect();
+    // Load the song up front and buffer around 2:00 so the first hover plays instantly
+    const audio = new Audio("/audio/needy-chorus.mp3");
+    audio.preload = "auto";
+    audio.volume = 0.7;
+    audio.addEventListener(
+      "loadedmetadata",
+      () => {
+        audio.currentTime = SONG_START;
+      },
+      { once: true },
+    );
+    audioRef.current = audio;
+
+    return () => {
+      observer.disconnect();
+      audio.pause();
+    };
   }, []);
 
   const activeFrames = isDark ? DARK_DITHER_FRAMES : RED_DITHER_FRAMES;
 
   const handleMouseEnter = () => {
-    // Song clip: drop the file at public/audio/needy-chorus.mp3 (missing file fails silently)
-    if (!audioRef.current) {
-      audioRef.current = new Audio("/audio/needy-chorus.mp3");
-      audioRef.current.loop = true;
-      audioRef.current.volume = 0.7;
+    hoveringRef.current = true;
+    const audio = audioRef.current;
+    if (audio) {
+      const start = () => {
+        if (!hoveringRef.current) return;
+        // Only seek when needed: seeking drops readyState and can stall playback
+        if (audio.currentTime > SONG_START + 0.1) audio.currentTime = SONG_START;
+        audio.play().catch(() => {
+          // Autoplay blocked (no click/tap/key on the page yet): retry on the first gesture
+          const retry = () => {
+            if (hoveringRef.current) audio.play().catch(() => {});
+          };
+          window.addEventListener("pointerdown", retry, { once: true });
+          window.addEventListener("keydown", retry, { once: true });
+        });
+      };
+      // If the file is still loading, start as soon as it can play
+      if (audio.readyState >= 3) start();
+      else audio.addEventListener("canplay", start, { once: true });
     }
-    audioRef.current.currentTime = 0;
-    audioRef.current.play().catch(() => {});
+
+    if (floatTimerRef.current) clearInterval(floatTimerRef.current);
+    floatTimerRef.current = setInterval(() => {
+      const id = floatCount.current++;
+      setFloaters((f) => [...f, { id, text: NOTES[id % NOTES.length], x: 10 + Math.random() * 60 }]);
+      setTimeout(() => setFloaters((f) => f.filter((i) => i.id !== id)), 4200);
+    }, 900);
     if (animIntervalRef.current) clearInterval(animIntervalRef.current);
     animIntervalRef.current = setInterval(() => {
       setCurrentFrame((prev) => (prev + 1) % activeFrames.length);
@@ -58,7 +103,10 @@ export default function OverviewPanel() {
   };
 
   const handleMouseLeave = () => {
+    hoveringRef.current = false;
     audioRef.current?.pause();
+    if (floatTimerRef.current) clearInterval(floatTimerRef.current);
+    floatTimerRef.current = null;
     if (animIntervalRef.current) {
       clearInterval(animIntervalRef.current);
       animIntervalRef.current = null;
@@ -86,6 +134,16 @@ export default function OverviewPanel() {
                 className="hover-ring absolute inset-0 rounded-full"
                 style={{ border: "2px dashed var(--muted)" }}
               />
+              {floaters.map((f) => (
+                <span
+                  key={f.id}
+                  aria-hidden
+                  className="float-up absolute pointer-events-none font-semibold whitespace-nowrap"
+                  style={{ left: `${f.x}%`, bottom: "55%", color: "var(--text)", fontSize: 20, zIndex: 10 }}
+                >
+                  {f.text}
+                </span>
+              ))}
               <span
                 className="hover-me absolute left-1/2 -translate-x-1/2 font-mono text-xs font-medium px-3 py-1 rounded-full whitespace-nowrap"
                 style={{

@@ -6,6 +6,7 @@ import {
   XIcon,
   SearchIcon,
   BookIcon,
+  MortarBoardIcon,
   RepoIcon,
   StackIcon,
   BriefcaseIcon,
@@ -34,6 +35,7 @@ const AVATAR_IMAGES = [
 
 const TABS = [
   { id: "overview", label: "Overview", Icon: BookIcon },
+  { id: "education", label: "Education", Icon: MortarBoardIcon },
   { id: "projects", label: "Projects", Icon: RepoIcon, count: CONTENT.projects.items.length },
   { id: "stack", label: "Stack", Icon: StackIcon },
   { id: "experiences", label: "Experience", Icon: BriefcaseIcon },
@@ -287,27 +289,28 @@ export default function HeaderNav() {
     setIsSoundOn((on) => !on);
   };
 
-  /* Scroll-spy */
+  /* Scroll-spy: the active tab is the last section whose top has passed just under the header */
   useEffect(() => {
-    const targets = TABS.map((t) => document.getElementById(t.id)).filter(
-      (el): el is HTMLElement => !!el,
-    );
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) if (entry.isIntersecting) setActiveTab(entry.target.id);
-      },
-      { rootMargin: "-45% 0px -50% 0px" },
-    );
-    targets.forEach((el) => observer.observe(el));
-    const onScroll = () => {
-      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+    const update = () => {
+      const doc = document.documentElement;
+      if (window.innerHeight + window.scrollY >= doc.scrollHeight - 4) {
         setActiveTab("connect");
+        return;
       }
+      const line = (document.querySelector("header")?.offsetHeight ?? 0) + window.innerHeight * 0.25;
+      let current: string = "overview";
+      for (const { id } of TABS) {
+        const el = document.getElementById(id);
+        if (el && id !== "overview" && el.getBoundingClientRect().top <= line) current = id;
+      }
+      setActiveTab(current);
     };
-    window.addEventListener("scroll", onScroll, { passive: true });
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
     return () => {
-      observer.disconnect();
-      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
     };
   }, []);
 

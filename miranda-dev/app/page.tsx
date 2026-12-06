@@ -1,5 +1,6 @@
 import HeaderNav from "@/components/HeaderNav";
 import OverviewPanel from "@/components/OverviewPanel";
+import EducationSection from "@/components/EducationSection";
 import ProjectsSection from "@/components/ProjectsSection";
 import StackSection from "@/components/StackSection";
 import ExperiencesSection from "@/components/ExperiencesSection";
@@ -17,6 +18,7 @@ export default function Home() {
       <HeaderNav />
       <OverviewPanel />
       <div className="curtain">
+        <EducationSection />
         <ProjectsSection />
         <StackSection />
         <ExperiencesSection />

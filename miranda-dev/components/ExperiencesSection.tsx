@@ -1,13 +1,6 @@
 "use client";
 import React, { useState } from "react";
-import {
-  StarIcon,
-  StarFillIcon,
-  UnfoldIcon,
-  FoldIcon,
-  GraphIcon,
-  CalendarIcon,
-} from "@primer/octicons-react";
+import { UnfoldIcon, FoldIcon } from "@primer/octicons-react";
 import ThemedImage from "@/components/ThemedImage";
 import { CONTENT } from "@/lib/content";
 
@@ -88,67 +81,9 @@ const EXPERIENCES_DATA: TimelineItem[] = [
   },
 ];
 
-interface SchoolEntry {
-  id: string;
-  level: string;
-  name: string;
-  fullName: string;
-  logo: { light: string; dark: string };
-  details: { title?: string; lines: string[] }[];
-  field: string;
-  fieldColor: string;
-  years: string;
-}
-
-const EDUCATION_DATA: SchoolEntry[] = [
-  {
-    id: "tertiary",
-    level: "Tertiary Education",
-    name: "UP Manila",
-    fullName: "University of the Philippines Manila",
-    logo: { light: "/logo/tertiary_red.png", dark: "/logo/tertiary_black.png" },
-    details: [{ lines: ["University Scholar - AY 2024-2026", "GWA - 1.2007"] }],
-    field: "BS Computer Science",
-    fieldColor: "#3178c6",
-    years: "2024-2028",
-  },
-  {
-    id: "secondary",
-    level: "Secondary Education",
-    name: "Las Piñas NHS",
-    fullName: "Las Piñas National High School",
-    logo: { light: "/logo/secondary_red.png", dark: "/logo/secondary_black.png" },
-    details: [
-      {
-        title: "SHS (STEM Strand) - AY 2022 - 2024",
-        lines: ["Class Valedictorian", "With Highest Honors", "5 research competitions"],
-      },
-      { title: "JHS (STEM Program) - AY 2018 - 2022", lines: ["With High Honors"] },
-    ],
-    field: "STEM Strand",
-    fieldColor: "#74283c",
-    years: "2018-2024",
-  },
-];
-
-function StarButton({ school }: { school: string }) {
-  const [starred, setStarred] = useState(false);
-  return (
-    <button
-      type="button"
-      aria-pressed={starred}
-      aria-label={`${starred ? "Unstar" : "Star"} ${school}`}
-      onClick={() => setStarred((s) => !s)}
-      className="pressable flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md border border-line bg-surface px-3 py-1 text-sm font-semibold hover:border-line-strong hover:bg-surface-hover"
-    >
-      {starred ? <StarFillIcon size={14} className="text-star" /> : <StarIcon size={14} />}
-      <span>{starred ? "Starred" : "Star"}</span>
-    </button>
-  );
-}
 
 /**
- * Experience timeline (accordion) and education feed.
+ * Experience timeline (accordion).
  */
 export default function ExperiencesSection() {
   const [openId, setOpenId] = useState<string | null>(null);
@@ -158,9 +93,9 @@ export default function ExperiencesSection() {
       id="experiences"
       className="mx-auto max-w-[1280px] px-4 py-16 md:px-8 md:py-24"
     >
-      <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-12 lg:gap-10">
+      <div>
         {/* Experience */}
-        <div className="lg:col-span-7">
+        <div className="max-w-[900px]">
           <div className="reveal">
             <h2 className="text-2xl font-semibold tracking-[-0.02em]">{CONTENT.experience.title}</h2>
             <p className="mt-1 text-muted">{CONTENT.experience.subtitle}</p>
@@ -255,71 +190,6 @@ export default function ExperiencesSection() {
           </ol>
         </div>
 
-        {/* Education */}
-        <div className="lg:col-span-5">
-          <div className="reveal" style={{ "--r": "6%" } as React.CSSProperties}>
-            <h2 className="text-2xl font-semibold tracking-[-0.02em]">{CONTENT.education.title}</h2>
-            <p className="mt-1 text-muted">{CONTENT.education.subtitle}</p>
-          </div>
-
-          <div className="mt-8 flex flex-col divide-y divide-line overflow-hidden rounded-lg border border-line">
-            {EDUCATION_DATA.map((school) => (
-              <article key={school.id} className="flex flex-col gap-3 p-5">
-                <div className="flex items-center gap-2 text-sm font-medium text-muted">
-                  <GraphIcon size={16} />
-                  <span>{school.level}</span>
-                </div>
-
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex min-w-0 flex-1 items-center gap-3">
-                    <ThemedImage
-                      light={school.logo.light}
-                      dark={school.logo.dark}
-                      alt=""
-                      width={40}
-                      height={40}
-                      className="h-10 w-10 shrink-0 rounded-full border border-line-strong object-cover"
-                    />
-                    <h3 className="truncate text-lg font-bold md:text-xl" title={school.fullName}>
-                      {school.name}
-                    </h3>
-                  </div>
-                  <StarButton school={school.name} />
-                </div>
-
-                <div className="flex flex-col gap-2 text-sm leading-relaxed text-muted">
-                  {school.details.map((block, i) => (
-                    <div key={i}>
-                      {block.title && <p className="font-bold text-fg">{block.title}</p>}
-                      <ul>
-                        {block.lines.map((line) => (
-                          <li key={line} className="flex gap-2">
-                            <span aria-hidden>·</span>
-                            {line}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-x-5 gap-y-1 pt-1 text-sm font-semibold text-muted">
-                  <span className="flex items-center gap-1.5">
-                    <span
-                      className="h-3 w-3 rounded-full"
-                      style={{ backgroundColor: school.fieldColor }}
-                    />
-                    {school.field}
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <CalendarIcon size={14} />
-                    {school.years}
-                  </span>
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
       </div>
     </section>
   );
