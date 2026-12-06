@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Joules cat holding a lightning-bolt J">
+  <defs><clipPath id="c"><circle cx="256" cy="256" r="256"/></clipPath></defs>
+  <circle cx="256" cy="256" r="256" fill="#1f2328"/>
+  <g clip-path="url(#c)">
+    <path fill="#fff" transform="translate(143 40) scale(0.76)" d="M126 118 L208 158 Q256 146 304 158 L386 118 Q398 168 390 212 Q410 248 406 292 Q400 352 350 374 Q360 420 392 450 Q430 490 440 640 L72 640 Q82 490 120 450 Q152 420 162 374 Q112 352 106 292 Q102 248 122 212 Q114 168 126 118 Z"/>
+    <g fill="none" stroke="#fff" stroke-width="44" stroke-linejoin="miter" stroke-miterlimit="8">
+      <path d="M92 118 H208"/>
+      <path d="M186 118 V210 L142 270 V370 Q142 420 108 420 Q82 420 80 392"/>
+    </g>
+    <g fill="none" stroke-linecap="round">
+      <path d="M262 400 L164 304" stroke="#1f2328" stroke-width="66"/>
+      <path d="M262 400 L164 304" stroke="#fff" stroke-width="46"/>
+    </g>
+  </g>
+</svg>

@@ -1,197 +1,121 @@
-"use client";
-import React, { useState, useEffect } from "react";
-import { RepoIcon, StarIcon, RepoForkedIcon } from "@primer/octicons-react";
+import React from "react";
+import {
+  BriefcaseIcon,
+  CalendarIcon,
+  TrophyIcon,
+  MortarBoardIcon,
+  VerifiedIcon,
+  CommentDiscussionIcon,
+} from "@primer/octicons-react";
+import { CONTENT } from "@/lib/content";
 
-interface RepositoryPin {
-  id: string;
-  name: string;
-  url: string;
-  visibility: "Public" | "Private";
-  description: string;
-  language: string;
-  languageColor: string;
-  stars?: number;
-  forks?: number;
-}
-
-const PINNED_REPOSITORIES: RepositoryPin[] = [
-  {
-    id: "juliusnoelmiranda18",
-    name: "JuliusNoelMiranda18",
-    url: "https://github.com/JuliusNoelMiranda18/JuliusNoelMiranda18",
-    visibility: "Public",
-    description: "Config files and personal profile readme for my GitHub developer account.",
-    language: "Markdown",
-    languageColor: "#083fa1",
-  },
-  {
-    id: "dsa-mini-exercises",
-    name: "Data-Structure-and-Algorithm-Mini-Exercises-",
-    url: "https://github.com/JuliusNoelMiranda18/Data-Structure-and-Algorithm-Mini-Exercises-",
-    visibility: "Public",
-    description:
-      "This repository contains my laboratory exercises for CS123 (Data Structures). It includes hands-on implementations of fundamental data structures such as arrays, queues, linked lists, trees, and gr...",
-    language: "Python",
-    languageColor: "#3572A5",
-  },
-  {
-    id: "saliksi",
-    name: "SaLeksi",
-    url: "https://github.com/JuliusNoelMiranda18/SaLeksi",
-    visibility: "Public",
-    description:
-      "An AI-powered academic research platform for Filipino scholars — from source discovery and citation generation to AI-assisted writing and thesis defense practice, built on Philippine academic datab...",
-    language: "TypeScript",
-    languageColor: "#3178c6",
-  },
-  {
-    id: "aralkada",
-    name: "AralKada",
-    url: "https://github.com/JuliusNoelMiranda18/AralKada",
-    visibility: "Public",
-    description:
-      "Interactive collaborative study room app designed for peer-to-peer learning and student productivity.",
-    language: "JavaScript",
-    languageColor: "#f1e05a",
-  },
-  {
-    id: "sipsip",
-    name: "SIPSIP",
-    url: "https://github.com/JuliusNoelMiranda18/SIPSIP",
-    visibility: "Public",
-    description:
-      "SipShop is a web application that serves as a directory and storefront for beverage products. It provides a browsing and shopping interface for items such as smoothies, cold brews, milk teas, and k...",
-    language: "TypeScript",
-    languageColor: "#3178c6",
-  },
-  {
-    id: "lab7",
-    name: "lab7",
-    url: "https://github.com/JuliusNoelMiranda18/lab7",
-    visibility: "Public",
-    description:
-      "Advanced algorithmic implementations and data structure laboratory coursework.",
-    language: "TypeScript",
-    languageColor: "#3178c6",
-  },
-];
+const KIND_ICON = {
+  work: BriefcaseIcon,
+  event: CalendarIcon,
+  award: TrophyIcon,
+  education: MortarBoardIcon,
+} as const;
 
 /**
- * Achievements section reproducing GitHub's Popular Repositories pinned grid (2 rows x 3 columns).
+ * Events & milestones as a GitHub "contribution activity" feed, then credentials and
+ * testimonials (rendered as GitHub comments).
  */
 export default function AchievementsSection() {
-  const [isDark, setIsDark] = useState(true);
-
-  useEffect(() => {
-    const checkDark = () => {
-      setIsDark(document.documentElement.classList.contains("dark"));
-    };
-    checkDark();
-
-    const observer = new MutationObserver(checkDark);
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
-    return () => observer.disconnect();
-  }, []);
+  const { title, subtitle, activity, credentials, testimonials } = CONTENT.achievements;
 
   return (
-    <section
-      id="achievements"
-      className="max-w-[1280px] mx-auto px-4 md:px-8 py-10"
-      style={{ backgroundColor: "var(--bg)" }}
-    >
-      <div className="flex items-center justify-between mb-4">
-        <h2
-          className="text-base font-semibold"
-          style={{ color: "var(--text)" }}
-        >
-          Popular repositories
-        </h2>
-        <button
-          type="button"
-          className="text-xs font-normal hover:underline cursor-pointer bg-transparent border-0 p-0"
-          style={{ color: isDark ? "#4493f8" : "#0969da" }}
-        >
-          Customize your pins
-        </button>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {PINNED_REPOSITORIES.map((repo) => (
-          <div
-            key={repo.id}
-            className="rounded-md p-4 flex flex-col justify-between transition-colors"
-            style={{
-              backgroundColor: "var(--surface)",
-              border: "1px solid var(--border)",
-              minHeight: 140,
-            }}
-          >
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <RepoIcon
-                    size={16}
-                    className="shrink-0"
-                    fill="var(--muted)"
-                  />
-                  <a
-                    href={repo.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="font-semibold text-sm truncate hover:underline"
-                    style={{ color: isDark ? "#4493f8" : "#0969da" }}
-                    title={repo.name}
-                  >
-                    {repo.name}
-                  </a>
-                </div>
-                <span
-                  className="px-2 py-0.5 text-xs rounded-full border font-normal shrink-0"
-                  style={{
-                    borderColor: "var(--border)",
-                    color: "var(--muted)",
-                    fontSize: 12,
-                  }}
-                >
-                  {repo.visibility}
-                </span>
-              </div>
-
-              {repo.description && (
-                <p
-                  className="text-xs mt-2.5 mb-3 line-clamp-3 leading-relaxed"
-                  style={{ color: "var(--muted)", fontSize: 12 }}
-                >
-                  {repo.description}
-                </p>
-              )}
-            </div>
-
-            <div className="flex items-center gap-4 text-xs mt-auto pt-2" style={{ color: "var(--muted)", fontSize: 12 }}>
-              <div className="flex items-center gap-1.5">
-                <span
-                  className="w-3 h-3 rounded-full inline-block shrink-0"
-                  style={{ backgroundColor: repo.languageColor }}
-                />
-                <span>{repo.language}</span>
-              </div>
-              {repo.stars !== undefined && repo.stars > 0 && (
-                <div className="flex items-center gap-1">
-                  <StarIcon size={14} fill="var(--muted)" />
-                  <span>{repo.stars}</span>
-                </div>
-              )}
-              {repo.forks !== undefined && repo.forks > 0 && (
-                <div className="flex items-center gap-1">
-                  <RepoForkedIcon size={14} fill="var(--muted)" />
-                  <span>{repo.forks}</span>
-                </div>
-              )}
-            </div>
+    <section id="achievements" className="mx-auto max-w-[1280px] px-4 py-16 md:px-8 md:py-24">
+      <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-10">
+        {/* Activity feed */}
+        <div className="lg:col-span-7">
+          <div className="reveal">
+            <h2 className="text-2xl font-semibold tracking-[-0.02em]">{title}</h2>
+            <p className="mt-1 text-muted">{subtitle}</p>
           </div>
-        ))}
+
+          <div className="mt-8 flex flex-col gap-8">
+            {activity.map((group) => (
+              <div key={group.year}>
+                <h3 className="reveal flex items-center gap-3 text-sm font-semibold">
+                  {group.year}
+                  <span className="h-px flex-1 bg-line" />
+                </h3>
+                <ol className="relative mt-3 ml-4 border-l border-line">
+                  {group.entries.map((entry, i) => {
+                    const Icon = KIND_ICON[entry.kind];
+                    return (
+                      <li
+                        key={entry.title}
+                        className="reveal relative pb-5 pl-8 last:pb-0"
+                        style={{ "--r": `${i * 5}%` } as React.CSSProperties}
+                      >
+                        <span className="absolute -left-4 top-0 flex h-8 w-8 items-center justify-center rounded-full border border-line bg-surface text-muted">
+                          <Icon size={16} />
+                        </span>
+                        <p className="pt-1 font-semibold leading-snug text-pretty">{entry.title}</p>
+                        <p className="mt-0.5 text-sm text-muted text-pretty">{entry.detail}</p>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-12 lg:col-span-5">
+          {/* Credentials */}
+          <div>
+            <div className="reveal">
+              <h2 className="text-2xl font-semibold tracking-[-0.02em]">{credentials.title}</h2>
+              <p className="mt-1 text-muted">{credentials.subtitle}</p>
+            </div>
+            <ul className="mt-6 flex flex-col divide-y divide-line overflow-hidden rounded-lg border border-line">
+              {credentials.items.map((c, i) => (
+                <li
+                  key={i}
+                  className="reveal flex items-center gap-3 px-4 py-3"
+                  style={{ "--r": `${i * 5}%` } as React.CSSProperties}
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-muted">
+                    <VerifiedIcon size={16} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold">{c.title}</p>
+                    <p className="text-sm text-muted">
+                      {c.issuer} · {c.date}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Testimonials as GitHub comments */}
+          <div>
+            <div className="reveal">
+              <h2 className="text-2xl font-semibold tracking-[-0.02em]">{testimonials.title}</h2>
+              <p className="mt-1 text-muted">{testimonials.subtitle}</p>
+            </div>
+            <ul className="mt-6 flex flex-col gap-4">
+              {testimonials.items.map((t, i) => (
+                <li
+                  key={i}
+                  className="reveal overflow-hidden rounded-lg border border-line"
+                  style={{ "--r": `${i * 6}%` } as React.CSSProperties}
+                >
+                  <div className="flex items-center gap-2 border-b border-line bg-surface px-4 py-2 text-sm">
+                    <CommentDiscussionIcon size={16} className="text-muted" />
+                    <span className="font-semibold">{t.name}</span>
+                    <span className="truncate text-muted">{t.role}</span>
+                  </div>
+                  <blockquote className="px-4 py-3 leading-relaxed text-pretty">{t.quote}</blockquote>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
       </div>
     </section>
   );
 }
-// comment check

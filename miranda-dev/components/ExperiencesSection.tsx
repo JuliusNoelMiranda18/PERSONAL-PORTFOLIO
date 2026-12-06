@@ -1,21 +1,22 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import {
-  FilterIcon,
   StarIcon,
+  StarFillIcon,
   UnfoldIcon,
   FoldIcon,
   GraphIcon,
-  RepoIcon,
+  CalendarIcon,
 } from "@primer/octicons-react";
+import ThemedImage from "@/components/ThemedImage";
+import { CONTENT } from "@/lib/content";
 
 interface TimelineItem {
   id: string;
   role: string;
   company: string;
   date: string;
-  logoType: "img" | "text";
-  logoSrc?: string;
+  logo?: { light: string; dark: string };
   logoText?: string;
   bullets: string[];
   tags: { label: string; color: string }[];
@@ -30,8 +31,7 @@ const EXPERIENCES_DATA: TimelineItem[] = [
     role: "AI Backend Engineer",
     company: "Flyrank",
     date: "June 2026 - July 2026",
-    logoType: "img",
-    logoSrc: "/logo/flyrank_logo_black.png",
+    logo: { light: "/logo/flyrank_logo.png", dark: "/logo/flyrank_logo_black.png" },
     sideType: "Internship",
     sideColor: "#3572A5",
     sidePeriod: "Jun - Jul 2026",
@@ -50,7 +50,6 @@ const EXPERIENCES_DATA: TimelineItem[] = [
     role: "Project Lead & Full Stack",
     company: "The Horsemen",
     date: "May 2026 - Present",
-    logoType: "text",
     logoText: "HF",
     sideType: "Hackathon",
     sideColor: "#8957e5",
@@ -72,8 +71,7 @@ const EXPERIENCES_DATA: TimelineItem[] = [
     role: "Junior Project Manager",
     company: "GDG UP Manila",
     date: "August 2025 - May 2026",
-    logoType: "img",
-    logoSrc: "/logo/gdg_logo_black.png",
+    logo: { light: "/logo/gdg_logo.png", dark: "/logo/gdg_logo_black.png" },
     sideType: "Organization",
     sideColor: "#ea4335",
     sidePeriod: "Aug 2025 - May 2026",
@@ -90,295 +88,236 @@ const EXPERIENCES_DATA: TimelineItem[] = [
   },
 ];
 
+interface SchoolEntry {
+  id: string;
+  level: string;
+  name: string;
+  fullName: string;
+  logo: { light: string; dark: string };
+  details: { title?: string; lines: string[] }[];
+  field: string;
+  fieldColor: string;
+  years: string;
+}
+
+const EDUCATION_DATA: SchoolEntry[] = [
+  {
+    id: "tertiary",
+    level: "Tertiary Education",
+    name: "UP Manila",
+    fullName: "University of the Philippines Manila",
+    logo: { light: "/logo/tertiary_red.png", dark: "/logo/tertiary_black.png" },
+    details: [{ lines: ["University Scholar - AY 2024-2026", "GWA - 1.2007"] }],
+    field: "BS Computer Science",
+    fieldColor: "#3178c6",
+    years: "2024-2028",
+  },
+  {
+    id: "secondary",
+    level: "Secondary Education",
+    name: "Las Piñas NHS",
+    fullName: "Las Piñas National High School",
+    logo: { light: "/logo/secondary_red.png", dark: "/logo/secondary_black.png" },
+    details: [
+      {
+        title: "SHS (STEM Strand) - AY 2022 - 2024",
+        lines: ["Class Valedictorian", "With Highest Honors", "5 research competitions"],
+      },
+      { title: "JHS (STEM Program) - AY 2018 - 2022", lines: ["With High Honors"] },
+    ],
+    field: "STEM Strand",
+    fieldColor: "#74283c",
+    years: "2018-2024",
+  },
+];
+
+function StarButton({ school }: { school: string }) {
+  const [starred, setStarred] = useState(false);
+  return (
+    <button
+      type="button"
+      aria-pressed={starred}
+      aria-label={`${starred ? "Unstar" : "Star"} ${school}`}
+      onClick={() => setStarred((s) => !s)}
+      className="pressable flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md border border-line bg-surface px-3 py-1 text-sm font-semibold hover:border-line-strong hover:bg-surface-hover"
+    >
+      {starred ? <StarFillIcon size={14} className="text-star" /> : <StarIcon size={14} />}
+      <span>{starred ? "Starred" : "Star"}</span>
+    </button>
+  );
+}
+
 /**
- * Experiences section featuring an interactive work experience timeline and an education history feed.
+ * Experience timeline (accordion) and education feed.
  */
 export default function ExperiencesSection() {
-  const [expandedMap, setExpandedMap] = useState<Record<string, boolean>>({});
-  const [isDark, setIsDark] = useState<boolean>(true);
-
-  useEffect(() => {
-    const update = () => setIsDark(document.documentElement.classList.contains("dark"));
-    update();
-    const observer = new MutationObserver(update);
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
-    return () => observer.disconnect();
-  }, []);
-
-  const getLogoSrc = (item: TimelineItem) => {
-    if (item.id === "flyrank") {
-      return isDark ? "/logo/flyrank_logo_black.png" : "/logo/flyrank_logo.png";
-    }
-    if (item.id === "gdg") {
-      return isDark ? "/logo/gdg_logo_black.png" : "/logo/gdg_logo.png";
-    }
-    return item.logoSrc;
-  };
-
-  const toggleExpand = (id: string) => {
-    setExpandedMap((prev) => ({
-      [id]: !prev[id],
-    }));
-  };
-
-  const TIMELINE_HEIGHT = 480;
+  const [openId, setOpenId] = useState<string | null>(null);
 
   return (
     <section
       id="experiences"
-      className="max-w-[1280px] mx-auto px-4 md:px-8 pt-15 pb-40 flex flex-col justify-center scroll-mt-0"
-      style={{ minHeight: "calc(100vh - 112px)", backgroundColor: "var(--bg)" }}
+      className="mx-auto max-w-[1280px] px-4 py-16 md:px-8 md:py-24"
     >
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-14 items-start">
-        <div className="lg:col-span-8 flex flex-col gap-6">
-          <div className="h-10 flex items-center">
-            <h2 className="text-3xl font-extrabold tracking-tight" style={{ color: "var(--text)" }}>
-              Experience
-            </h2>
+      <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-12 lg:gap-10">
+        {/* Experience */}
+        <div className="lg:col-span-7">
+          <div className="reveal">
+            <h2 className="text-2xl font-semibold tracking-[-0.02em]">{CONTENT.experience.title}</h2>
+            <p className="mt-1 text-muted">{CONTENT.experience.subtitle}</p>
           </div>
 
-          <div
-            className="relative pl-12 flex flex-col justify-between border-l-2 ml-7 mt-10 transition-all duration-300"
-            style={{
-              minHeight: TIMELINE_HEIGHT,
-              borderColor: "var(--border)",
-            }}
-          >
-            {EXPERIENCES_DATA.map((item) => {
-              const isExpanded = !!expandedMap[item.id];
+          <ol className="relative ml-6 mt-8 flex flex-col gap-3 border-l border-line pl-10">
+            {EXPERIENCES_DATA.map((item, index) => {
+              const isOpen = openId === item.id;
+              const panelId = `exp-${item.id}`;
               return (
-                <div
+                <li
                   key={item.id}
-                  className="relative flex flex-col justify-start shrink-0 min-h-[80px] transition-all duration-300"
+                  className="reveal relative"
+                  style={{ "--r": `${index * 7}%` } as React.CSSProperties}
                 >
+                  {/* Logo sits on the rail */}
+                  <span
+                    aria-hidden={!item.logo}
+                    className="absolute left-[-2.5rem] top-3 z-10 flex h-12 w-12 -translate-x-1/2 items-center justify-center overflow-hidden rounded-full border-2 border-line-strong bg-surface"
+                  >
+                    {item.logo ? (
+                      <ThemedImage
+                        light={item.logo.light}
+                        dark={item.logo.dark}
+                        alt={item.company}
+                        width={48}
+                        height={48}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <span className="text-sm font-extrabold tracking-wider">{item.logoText}</span>
+                    )}
+                  </span>
+
                   <div
-                    onClick={() => toggleExpand(item.id)}
-                    className="relative min-h-[80px] flex items-center justify-between gap-4 cursor-pointer select-none py-1"
+                    className={`rounded-lg border transition-colors duration-150 ${
+                      isOpen ? "border-line bg-surface/60" : "border-transparent"
+                    }`}
                   >
                     <button
                       type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggleExpand(item.id);
-                      }}
-                      className="absolute -left-[80px] top-1/2 -translate-y-1/2 w-16 h-16 rounded-full flex items-center justify-center border-2 shadow-sm cursor-pointer hover:opacity-80 shrink-0 overflow-hidden"
-                      style={{
-                        backgroundColor: "var(--surface)",
-                        borderColor: "var(--border)",
-                        color: "var(--text)",
-                        transition: "opacity 0.15s ease",
-                      }}
-                      title={`Click to ${isExpanded ? "collapse" : "expand"} ${item.company}`}
+                      aria-expanded={isOpen}
+                      aria-controls={panelId}
+                      onClick={() => setOpenId(isOpen ? null : item.id)}
+                      className="grid w-full cursor-pointer grid-cols-[1fr_auto] items-center gap-x-6 gap-y-0.5 rounded-lg px-3 py-3 text-left hover:bg-surface"
                     >
-                      {item.logoType === "img" && item.logoSrc ? (
-                        <img src={getLogoSrc(item)} alt={item.company} className="w-full h-full object-cover" />
-                      ) : (
-                        <span className="font-extrabold text-base tracking-wider" style={{ color: "var(--text)" }}>
-                          {item.logoText}
+                      <span className="min-w-0 text-base font-bold text-balance md:text-lg">{item.role}</span>
+                      <span className="flex items-center justify-end gap-3 text-sm font-semibold md:text-base">
+                        {item.company}
+                        <span className="text-muted" aria-hidden>
+                          {isOpen ? <FoldIcon size={16} /> : <UnfoldIcon size={16} />}
                         </span>
-                      )}
+                      </span>
+                      <span className="col-span-2 text-sm font-medium text-muted">{item.date}</span>
                     </button>
 
-                    <div className="flex items-center gap-6 md:gap-8 flex-1 min-w-0">
-                      <span className="text-sm md:text-base font-medium shrink-0 w-48 md:w-52" style={{ color: "var(--muted)" }}>
-                        {item.date}
-                      </span>
+                    <div
+                      id={panelId}
+                      inert={!isOpen}
+                      className={`grid transition-[grid-template-rows,opacity] duration-250 ease-out motion-reduce:transition-none ${
+                        isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+                      }`}
+                    >
+                      <div className="overflow-hidden">
+                        <div className="flex flex-col gap-4 px-3 pb-4 pt-1 md:flex-row md:justify-between md:gap-6">
+                          <ul className="flex min-w-0 flex-1 flex-col gap-2 md:max-w-[62ch]">
+                            {item.bullets.map((bullet) => (
+                              <li key={bullet} className="flex gap-3 text-sm leading-relaxed text-pretty md:text-base">
+                                <span
+                                  aria-hidden
+                                  className="mt-[0.6em] h-1.5 w-1.5 shrink-0 rounded-full bg-line-strong"
+                                />
+                                {bullet}
+                              </li>
+                            ))}
+                          </ul>
 
-                      <h3 className="text-base md:text-lg font-bold truncate" style={{ color: "var(--text)" }}>
-                        {item.role}
-                      </h3>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-3 shrink-0 w-44 md:w-48">
-                      <span className="text-sm md:text-base font-semibold" style={{ color: "var(--text)" }}>
-                        {item.company}
-                      </span>
-                      <span style={{ color: "var(--muted)" }}>
-                        {isExpanded ? <FoldIcon size={16} /> : <UnfoldIcon size={16} />}
-                      </span>
+                          <div className="flex shrink-0 items-center gap-2 self-start md:mt-1">
+                            <span
+                              className="h-2.5 w-2.5 shrink-0 rounded-full"
+                              style={{ backgroundColor: item.sideColor }}
+                            />
+                            <span className="text-sm font-semibold">{item.sideType}</span>
+                          </div>
+                        </div>
+                      </div>
                     </div>
                   </div>
-
-                  {isExpanded && (
-                    <div className="flex flex-col md:flex-row items-start justify-between gap-6 pt-1.5 pb-2 pl-1 w-full">
-                      <div className="flex flex-col gap-2 flex-1 min-w-0">
-                        {item.bullets.map((bullet, idx) => (
-                          <div key={idx} className="flex items-start gap-3">
-                            <span style={{ color: "var(--muted)" }} className="shrink-0 mt-1">
-                              <RepoIcon size={16} />
-                            </span>
-                            <p className="text-sm md:text-base leading-relaxed text-justify" style={{ color: "var(--text)", textAlign: "justify" }}>
-                              {bullet}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-
-                      <div className="flex items-center justify-end gap-2 shrink-0 self-start mt-1 w-44 md:w-48">
-                        <span
-                          className="w-2.5 h-2.5 rounded-full shrink-0"
-                          style={{ backgroundColor: item.sideColor }}
-                        />
-                        <span className="text-sm font-semibold tracking-wide" style={{ color: "var(--text)" }}>
-                          {item.sideType}
-                        </span>
-                      </div>
-                    </div>
-                  )}
-                </div>
+                </li>
               );
             })}
-          </div>
+          </ol>
         </div>
 
-        <div className="lg:col-span-4 flex flex-col gap-6 justify-between">
-          <div className="flex flex-col gap-6">
-            <div className="h-10 flex items-center justify-between">
-              <h2 className="text-3xl font-extrabold tracking-tight" style={{ color: "var(--text)" }}>
-                Education
-              </h2>
-              <button
-                type="button"
-                className="flex items-center gap-2 text-sm font-bold px-4 py-2 rounded-lg border cursor-pointer"
-                style={{
-                  backgroundColor: "var(--surface)",
-                  borderColor: "var(--border)",
-                  color: "var(--text)",
-                }}
-              >
-                <FilterIcon size={16} />
-                Filter
-              </button>
-            </div>
+        {/* Education */}
+        <div className="lg:col-span-5">
+          <div className="reveal" style={{ "--r": "6%" } as React.CSSProperties}>
+            <h2 className="text-2xl font-semibold tracking-[-0.02em]">{CONTENT.education.title}</h2>
+            <p className="mt-1 text-muted">{CONTENT.education.subtitle}</p>
+          </div>
 
-            <div
-              className="rounded-xl border-2 overflow-hidden flex flex-col divide-y-2 flex-1"
-              style={{
-                backgroundColor: "var(--bg)",
-                borderColor: "var(--border)",
-              }}
-            >
-              <div className="p-5 flex flex-col gap-3">
-                <div className="flex items-center justify-between text-sm font-medium" style={{ color: "var(--muted)" }}>
-                  <div className="flex items-center gap-2">
-                    <GraphIcon size={16} />
-                    <span>Tertiary Education</span>
-                  </div>
+          <div className="mt-8 flex flex-col divide-y divide-line overflow-hidden rounded-lg border border-line">
+            {EDUCATION_DATA.map((school) => (
+              <article key={school.id} className="flex flex-col gap-3 p-5">
+                <div className="flex items-center gap-2 text-sm font-medium text-muted">
+                  <GraphIcon size={16} />
+                  <span>{school.level}</span>
                 </div>
 
                 <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <div className="w-10 h-10 rounded-full overflow-hidden shrink-0 border-2" style={{ borderColor: "var(--border)" }}>
-                      <img
-                        src={isDark ? "/logo/tertiary_black.png" : "/logo/tertiary_red.png"}
-                        alt="UP Manila"
-                        className="w-full h-full object-cover"
-                      />
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                    <ThemedImage
+                      light={school.logo.light}
+                      dark={school.logo.dark}
+                      alt=""
+                      width={40}
+                      height={40}
+                      className="h-10 w-10 shrink-0 rounded-full border border-line-strong object-cover"
+                    />
+                    <h3 className="truncate text-lg font-bold md:text-xl" title={school.fullName}>
+                      {school.name}
+                    </h3>
+                  </div>
+                  <StarButton school={school.name} />
+                </div>
+
+                <div className="flex flex-col gap-2 text-sm leading-relaxed text-muted">
+                  {school.details.map((block, i) => (
+                    <div key={i}>
+                      {block.title && <p className="font-bold text-fg">{block.title}</p>}
+                      <ul>
+                        {block.lines.map((line) => (
+                          <li key={line} className="flex gap-2">
+                            <span aria-hidden>·</span>
+                            {line}
+                          </li>
+                        ))}
+                      </ul>
                     </div>
-                    <span className="font-bold text-lg md:text-xl truncate" style={{ color: "var(--text)" }} title="University of the Philippines Manila">
-                      UP Manila
-                    </span>
-                  </div>
-
-                  <button
-                    type="button"
-                    className="flex items-center gap-1.5 px-3 py-1 text-sm font-semibold rounded-lg border-2 cursor-pointer shrink-0 transition-opacity hover:opacity-80"
-                    style={{
-                      backgroundColor: "var(--surface)",
-                      borderColor: "var(--border)",
-                      color: "var(--text)",
-                    }}
-                  >
-                    <StarIcon size={14} />
-                    <span>Star</span>
-                  </button>
+                  ))}
                 </div>
 
-                <p className="text-sm leading-relaxed font-medium text-justify" style={{ color: "var(--muted)", textAlign: "justify" }}>
-                  · University Scholar - AY 2024-2026 <br /> · GWA - 1.2007
-                </p>
-
-                <div className="flex items-center gap-5 text-sm font-medium pt-1" style={{ color: "var(--muted)" }}>
-                  <span className="flex items-center gap-1.5 font-semibold">
-                    <span className="w-3 h-3 rounded-full" style={{ backgroundColor: "#3178c6" }} />
-                    BS Computer Science
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-1 pt-1 text-sm font-semibold text-muted">
+                  <span className="flex items-center gap-1.5">
+                    <span
+                      className="h-3 w-3 rounded-full"
+                      style={{ backgroundColor: school.fieldColor }}
+                    />
+                    {school.field}
                   </span>
-                  <span className="flex items-center gap-1.5 font-semibold">
-                    <StarIcon size={14} />
-                    2024-2028
+                  <span className="flex items-center gap-1.5">
+                    <CalendarIcon size={14} />
+                    {school.years}
                   </span>
                 </div>
-              </div>
-
-              <div className="p-5 flex flex-col gap-3">
-                <div className="flex items-center justify-between text-sm font-medium" style={{ color: "var(--muted)" }}>
-                  <div className="flex items-center gap-2">
-                    <GraphIcon size={16} />
-                    <span>Secondary Education</span>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <div className="w-10 h-10 rounded-full overflow-hidden shrink-0 border-2" style={{ borderColor: "var(--border)" }}>
-                      <img
-                        src={isDark ? "/logo/secondary_black.png" : "/logo/secondary_red.png"}
-                        alt="Las Piñas NHS"
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                    <span className="font-bold text-lg md:text-xl truncate" style={{ color: "var(--text)" }} title="Las Piñas National High School">
-                      Las Piñas NHS
-                    </span>
-                  </div>
-
-                  <button
-                    type="button"
-                    className="flex items-center gap-1.5 px-3 py-1 text-sm font-semibold rounded-lg border-2 cursor-pointer shrink-0 transition-opacity hover:opacity-80"
-                    style={{
-                      backgroundColor: "var(--surface)",
-                      borderColor: "var(--border)",
-                      color: "var(--text)",
-                    }}
-                  >
-                    <StarIcon size={14} />
-                    <span>Star</span>
-                  </button>
-                </div>
-
-                <div className="text-sm leading-relaxed flex flex-col gap-2 font-medium text-justify" style={{ color: "var(--muted)", textAlign: "justify" }}>
-                  <div>
-                    <span className="font-bold" style={{ color: "var(--text)" }}>
-                      SHS (STEM Strand) - AY 2022 - 2024
-                    </span>
-                    <p style={{ textAlign: "justify" }}>
-                      · Class Valedictorian <br />
-                      · With Highest Honors <br />
-                      · 5 research competions
-                    </p>
-                  </div>
-                  <div>
-                    <span className="font-bold" style={{ color: "var(--text)" }}>
-                      JHS (STEM Program) - AY 2018 - 2022
-                    </span>
-                    <p style={{ textAlign: "justify" }}>
-                      With High Honors
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-5 text-sm font-medium pt-1" style={{ color: "var(--muted)" }}>
-                  <span className="flex items-center gap-1.5 font-semibold">
-                    <span className="w-3 h-3 rounded-full" style={{ backgroundColor: "#74283c" }} />
-                    STEM Strand
-                  </span>
-                  <span className="flex items-center gap-1.5 font-semibold">
-                    <StarIcon size={14} />
-                    2018-2024
-                  </span>
-                </div>
-              </div>
-            </div>
+              </article>
+            ))}
           </div>
         </div>
       </div>

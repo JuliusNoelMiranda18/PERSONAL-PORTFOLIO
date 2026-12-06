@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Joules cat logo">
+  <defs><clipPath id="c"><circle cx="256" cy="256" r="256"/></clipPath></defs>
+  <circle cx="256" cy="256" r="256" fill="#1f2328"/>
+  <g clip-path="url(#c)">
+    <path fill="#fff" transform="translate(56 34) scale(0.86)" d="M126 118 L208 158 Q256 146 304 158 L386 118 Q398 168 390 212 Q410 248 406 292 Q400 352 350 374 Q352 410 372 440 Q392 470 408 600 L104 600 Q120 470 140 440 Q160 410 162 374 Q112 352 106 292 Q102 248 122 212 Q114 168 126 118 Z"/>
+    <polygon points="150,336 74,414 122,414 104,470 190,382 142,382" fill="none" stroke="#1f2328" stroke-width="20" stroke-linejoin="round"/>
+    <polygon points="150,336 74,414 122,414 104,470 190,382 142,382" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
+  </g>
+</svg>

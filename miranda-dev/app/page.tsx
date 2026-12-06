@@ -1,22 +1,28 @@
 import HeaderNav from "@/components/HeaderNav";
 import OverviewPanel from "@/components/OverviewPanel";
+import ProjectsSection from "@/components/ProjectsSection";
+import StackSection from "@/components/StackSection";
 import ExperiencesSection from "@/components/ExperiencesSection";
 import AchievementsSection from "@/components/AchievementsSection";
+import ConnectSection from "@/components/ConnectSection";
 import ScrollToTop from "@/components/ScrollToTop";
 
 /**
- * Home page component rendering the portfolio layout and main sections.
+ * Home page: the overview stays pinned while the rest of the page slides over it.
  */
 export default function Home() {
   return (
-    <main style={{ backgroundColor: "var(--bg)", color: "var(--text)" }}>
+    <main className="bg-bg text-fg">
       <ScrollToTop />
       <HeaderNav />
-      <div id="overview-wrapper" style={{ minHeight: "calc(100vh - 112px)", backgroundColor: "var(--bg)" }}>
-        <OverviewPanel />
+      <OverviewPanel />
+      <div className="curtain">
+        <ProjectsSection />
+        <StackSection />
+        <ExperiencesSection />
+        <AchievementsSection />
+        <ConnectSection />
       </div>
-      <ExperiencesSection />
-      <AchievementsSection />
     </main>
   );
 }

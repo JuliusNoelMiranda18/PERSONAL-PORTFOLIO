@@ -1,45 +1,337 @@
 @import "tailwindcss";
 
+/* Theme follows the .dark class on <html>, not the OS setting. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Light: cream + burgundy. Muted/border are tints of the same burgundy so
+   hierarchy exists without leaving the palette. */
 :root {
-  --theme-transition-time: 0s;
+  color-scheme: light;
 
   --bg: #f5ebd0;
   --surface: #ede0c4;
-  --border: #7f011f;
+  --surface-hover: #e6d6b4;
   --text: #7f011f;
-  --muted: #7f011f;
-  --accent: #f5ebd0;
+  --muted: color-mix(in srgb, #7f011f 74%, #f5ebd0);
+  --border: color-mix(in srgb, #7f011f 34%, #f5ebd0);
+  --border-strong: #7f011f;
+  --link: #7f011f;
+  --tab: #7f011f;
+  --focus: #7f011f;
+  --star: #9a6700;
   --button-bg: #7f011f;
+  --button-hover: #5f0017;
   --button-text: #f5ebd0;
+  --button-border: #7f011f;
+  --header-bg: #ede0c4;
+  --counter: color-mix(in srgb, #7f011f 14%, transparent);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
-html.dark,
-body.dark {
+/* Dark: GitHub dark. */
+:root.dark {
+  color-scheme: dark;
+
   --bg: #0d1117;
   --surface: #161b22;
-  --border: #30363d;
+  --surface-hover: #1c2128;
   --text: #c9d1d9;
   --muted: #8b949e;
-  --accent: #f0f6fc;
+  --border: #30363d;
+  --border-strong: #484f58;
+  --link: #4493f8;
+  --tab: #f78166;
+  --focus: #2f81f7;
+  --star: #e3b341;
   --button-bg: #21262d;
+  --button-hover: #30363d;
   --button-text: #c9d1d9;
+  --button-border: #30363d;
+  --header-bg: #010409;
+  --counter: rgba(110, 118, 129, 0.4);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
+  --color-fg: var(--text);
+  --color-muted: var(--muted);
+  --color-line: var(--border);
+  --color-line-strong: var(--border-strong);
+  --color-link: var(--link);
+  --color-tab: var(--tab);
+  --color-star: var(--star);
+  --color-header: var(--header-bg);
+  --color-counter: var(--counter);
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans",
+    Helvetica, Arial, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo,
+    Consolas, monospace;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 html {
-  scroll-behavior: smooth;
-  scroll-padding-top: 0;
+  scroll-padding-top: 7.5rem; /* sticky header: 64px row + 48px tabs */
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 body {
   background-color: var(--bg);
   color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans",
-    Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  font-family: var(--font-sans);
   margin: 0;
-  padding: 0;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  scrollbar-color: var(--border-strong) transparent;
 }
 
 svg {
   fill: currentColor;
+}
+
+/* Browser surfaces that belong to the design, not the UA */
+::selection {
+  background-color: color-mix(in srgb, var(--text) 22%, transparent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+  border: 2px solid var(--bg);
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Theme wave: the new theme is revealed by a circle from the toggle (see lib/themeTransition.ts).
+   Turn off the default cross-fade so only the clip-path reveal plays. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  z-index: 2;
+}
+
+/* ---------- Shared components ---------- */
+
+/* Anything pressable: instant press feedback, specific transitions only. */
+.pressable {
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    opacity 150ms ease;
+}
+.pressable:active {
+  transform: scale(0.97);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.3125rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  border: 1px solid var(--button-border);
+  border-radius: 6px;
+  background-color: var(--button-bg);
+  color: var(--button-text);
+  cursor: pointer;
+  user-select: none;
+}
+@media (hover: hover) {
+  .btn:hover {
+    background-color: var(--button-hover);
+  }
+}
+
+.btn-secondary {
+  background-color: var(--surface);
+  color: var(--text);
+  border-color: var(--border);
+}
+@media (hover: hover) {
+  .btn-secondary:hover {
+    background-color: var(--surface-hover);
+    border-color: var(--border-strong);
+  }
+}
+
+/* GitHub-style topic pill */
+.topic {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  border-radius: 999px;
+  color: var(--link);
+  background-color: color-mix(in srgb, var(--link) 14%, transparent);
+}
+
+/* ---------- Scroll-driven motion (progressive enhancement) ----------
+   Everything below needs animation-timeline support and is off for reduced-motion,
+   so unsupported browsers simply see the static page. */
+
+/* Sections after the overview slide over it like a curtain. */
+.curtain {
+  position: relative;
+  z-index: 10;
+  background-color: var(--bg);
+  border-top: 1px solid var(--border);
+  border-radius: 16px 16px 0 0;
+}
+
+@keyframes recede {
+  to {
+    opacity: 0.3;
+    transform: scale(0.965);
+  }
+}
+@keyframes drift-slow {
+  to {
+    transform: translateY(-28px);
+  }
+}
+@keyframes drift-fast {
+  to {
+    transform: translateY(-72px);
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* Overview: layers move at different speeds while it is covered */
+    @media (min-width: 768px) {
+      .recede {
+        animation: recede linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 85vh;
+        transform-origin: 50% 100%;
+      }
+      .drift-slow {
+        animation: drift-slow linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 85vh;
+      }
+      .drift-fast {
+        animation: drift-fast linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 85vh;
+      }
+    }
+
+    /* Content rises into place as it enters; --r staggers neighbours. */
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry calc(0% + var(--r, 0%)) entry calc(45% + var(--r, 0%));
+    }
+  }
+}
+
+/* One authored entrance: the profile lands in a short stagger. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+.rise {
+  animation: rise 560ms var(--ease-out) both;
+  animation-delay: var(--delay, 0ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rise {
+    animation: fade 200ms ease both;
+    animation-delay: 0ms;
+  }
+  .pressable:active {
+    transform: none;
+  }
+}
+
+/* Overview entrance: staggered rise on first load. --i sets the order. */
+@keyframes enter-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+    filter: blur(4px);
+  }
+}
+@keyframes enter-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+    filter: blur(6px);
+  }
+}
+@keyframes enter-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .enter {
+    animation: enter-rise 1400ms var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * 160ms + 160ms);
+  }
+  .enter-pop {
+    animation: enter-pop 1600ms var(--ease-out) both;
+    animation-delay: 120ms;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .enter,
+  .enter-pop {
+    animation: enter-fade 300ms ease both;
+  }
+}
+
+/* Profile frame: slowly spinning dashed ring + bobbing "hover me" tag. */
+@keyframes ring-spin { to { transform: rotate(360deg); } }
+@keyframes tag-bob { 50% { transform: translate(-50%, -3px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .hover-ring { animation: ring-spin 30s linear infinite; }
+  .hover-me { animation: tag-bob 2.4s ease-in-out infinite; }
 }
