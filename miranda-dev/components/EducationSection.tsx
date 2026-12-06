@@ -88,7 +88,7 @@ function MarqueeLine({ words, dir, speed, k }: (typeof LINES)[number] & { k: num
       {words.map((w) => (
         <span key={w} className="flex items-center">
           <span className="edu-word whitespace-nowrap">{w}</span>
-          <span className="edu-dot mx-[0.35em]">·</span>
+          <span aria-hidden className="edu-dot" />
         </span>
       ))}
     </div>
@@ -218,7 +218,7 @@ export default function EducationSection() {
   }, []);
 
   return (
-    <section ref={ref} id="education" className="relative flex min-h-[calc(100svh-7.5rem)] flex-col justify-center overflow-hidden pb-16 pt-12 md:pb-20 md:pt-14">
+    <section ref={ref} id="education" className="relative flex min-h-[calc(100svh-7.5rem)] flex-col justify-start overflow-hidden pb-16 pt-6 md:pb-20 md:pt-8">
       <div className="mx-auto w-full max-w-[1280px] px-4 md:px-8">
         <div className="edu-head" style={{ "--k": 0 } as React.CSSProperties}>
           <h2 className="text-2xl font-semibold tracking-[-0.02em]">{CONTENT.education.title}</h2>
@@ -226,7 +226,8 @@ export default function EducationSection() {
         </div>
       </div>
 
-      <div className="relative mt-4 md:mt-6">
+      <div className="relative mt-3 md:mt-4">
+        <div aria-hidden className="edu-grid" />
         {/* Word lines behind everything */}
         <div
           aria-hidden

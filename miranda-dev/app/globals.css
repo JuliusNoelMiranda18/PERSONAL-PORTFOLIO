@@ -344,26 +344,40 @@ svg {
 .float-up { animation: float-up 4s ease-out forwards; }
 
 /* ---------- Education: UP word lines + Oblation ---------- */
+.font-pixel {
+  font-family: var(--font-geist-pixel-square), var(--font-geist-mono), ui-monospace, monospace;
+  font-weight: 500;
+}
 .edu-word {
-  font-size: clamp(2.5rem, 6.5vw, 5.25rem);
-  font-weight: 800;
-  line-height: 1.05;
-  letter-spacing: -0.04em;
+  font-family: var(--font-geist-pixel-square), var(--font-geist-mono), ui-monospace, monospace;
+  font-size: clamp(2.5rem, 6.8vw, 5.5rem);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: 0;
   text-transform: uppercase;
-  color: transparent;
-  -webkit-text-stroke: 2px color-mix(in srgb, var(--text) 62%, transparent);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--text) 14%, transparent), color-mix(in srgb, var(--text) 3%, transparent));
-  -webkit-background-clip: text;
-  background-clip: text;
+  color: color-mix(in srgb, var(--text) 20%, transparent);
+  text-shadow: 0 0 0 transparent;
 }
 .edu-dot {
-  font-size: clamp(2.5rem, 6.5vw, 5.25rem);
-  line-height: 1;
-  color: color-mix(in srgb, var(--text) 70%, transparent);
+  display: inline-block;
+  width: 0.28em;
+  height: 0.28em;
+  margin: 0 0.45em;
+  background: color-mix(in srgb, var(--text) 55%, transparent);
+  font-size: clamp(2.5rem, 6.8vw, 5.5rem);
 }
-/* First section under the curtain: land with its rounded top edge hidden behind the header. */
+/* Dotted grid behind the stage, like a terminal canvas */
+.edu-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(color-mix(in srgb, var(--text) 22%, transparent) 1px, transparent 1.5px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 50%, #000 30%, transparent 100%);
+}
+/* Land with the curtain's rounded top edge hidden just behind the sticky header (scroll-padding is 7.5rem). */
 #education {
-  scroll-margin-top: -1.5rem;
+  scroll-margin-top: -1rem;
 }
 .edu-lines {
   mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
@@ -490,4 +504,40 @@ svg {
 
 @media (prefers-reduced-motion: reduce) {
   .edu-head, .edu-line, .obl-wrap, .obl-glow, .edu-in { transition: none; }
+}
+
+/* ---------- Projects "Wrapped" story ---------- */
+/* Tunable: slide palette (--wb background, --wt text). Fixed in both themes on purpose,
+   like Wrapped itself; GitHub greens/purple/orange/blue keep the repo feel. */
+.wrapped-slide { color: var(--wt); background: var(--wb); }
+.tone-green  { --wb: #0e4429; --wt: #aff5b4; }
+.tone-purple { --wb: #6e40c9; --wt: #ffffff; }
+.tone-orange { --wb: #ff8a5c; --wt: #2a0e04; }
+.tone-blue   { --wb: #1f6feb; --wt: #ffffff; }
+.tone-mint   { --wb: #aff5b4; --wt: #0e4429; }
+
+.wrapped-huge { font-size: clamp(6rem, 22vw, 14rem); line-height: 0.85; font-weight: 800; letter-spacing: -0.04em; }
+.wrapped-big  { font-size: clamp(2.5rem, 8vw, 6rem); line-height: 0.95; font-weight: 800; letter-spacing: -0.04em; }
+.wrapped-rank { font-size: clamp(1.5rem, 4vw, 3rem); font-weight: 800; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+
+@keyframes wrapped-in { from { opacity: 0; transform: translateY(16px); } }
+@keyframes wrapped-bar { from { transform: scaleX(0); } }
+@keyframes wrapped-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+.wrapped-fill { transform-origin: left; }
+.wrapped-fill[data-state="done"] { transform: scaleX(1); }
+.wrapped-fill[data-state="off"] { transform: scaleX(0); }
+.wrapped-fill[data-state="on"] {
+  animation: wrapped-fill var(--dur) linear both;
+  animation-play-state: paused;
+}
+.wrapped-fill[data-state="on"][data-playing="true"] { animation-play-state: running; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .wrapped-slide [data-in] { animation: wrapped-in 520ms var(--ease-out) both; animation-delay: var(--d, 0ms); }
+  .wrapped-bar { transform-origin: left; animation: wrapped-bar 700ms var(--ease-out) both; animation-delay: var(--d, 0ms); }
+}
+/* Reduced motion: no autoplay, active segment simply shown filled */
+@media (prefers-reduced-motion: reduce) {
+  .wrapped-fill[data-state="on"] { animation: none; transform: scaleX(1); }
 }
