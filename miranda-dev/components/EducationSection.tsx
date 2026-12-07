@@ -4,6 +4,7 @@ import { StarIcon, StarFillIcon, GraphIcon, CalendarIcon, CheckCircleFillIcon } 
 import ThemedImage from "@/components/ThemedImage";
 import { CONTENT } from "@/lib/content";
 
+
 interface SchoolEntry {
   id: string;
   level: string;
@@ -200,9 +201,13 @@ export default function EducationSection() {
     const update = () => {
       const r = el.getBoundingClientRect();
       const vh = window.innerHeight;
-      // Play the entrance once the section is well into the screen; reset after it has left so it replays.
-      if (r.top < vh * 0.6) el.dataset.shown = "true";
-      else if (r.top > vh * 1.1) el.dataset.shown = "false";
+      // Plays in from either direction; resets once the section has mostly left, remembering which side it left on.
+      if (r.top < vh * 0.6 && r.bottom > vh * 0.45) {
+        el.dataset.shown = "true";
+      } else if (r.top > vh * 0.9 || r.bottom < vh * 0.2) {
+        el.dataset.shown = "false";
+        el.dataset.from = r.top < 0 ? "above" : "below";
+      }
       if (!reduce) {
         const d = Math.min(1, Math.max(0, (vh - r.top) / (vh + r.height)));
         el.style.setProperty("--d", String(d));

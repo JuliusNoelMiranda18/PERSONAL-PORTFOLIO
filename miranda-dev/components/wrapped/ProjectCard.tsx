@@ -1,15 +1,32 @@
 "use client";
-import React, { useEffect, useRef } from "react";
-import { MarkGithubIcon, RepoIcon, ArrowUpRightIcon, BookIcon, ImageIcon } from "@primer/octicons-react";
+import React, { useEffect, useRef, useState } from "react";
+import { MarkGithubIcon, ArrowUpRightIcon, BookIcon, CheckIcon, RepoIcon } from "@primer/octicons-react";
 import { CONTENT } from "@/lib/content";
 
 export type Project = (typeof CONTENT.projects.items)[number];
 
-const ORDINAL = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th"];
+const ORDINAL = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th", "11th", "12th"];
+
+/** Shown in place of a clip: the repo's README header, GitHub style. */
+function ReadmePreview({ p }: { p: Project }) {
+  return (
+    <span className="wr-readme">
+      <span className="flex items-center gap-1.5 opacity-80">
+        <RepoIcon size={12} />
+        <span className="truncate">{p.repo}</span>
+      </span>
+      <span className="mt-2 block text-[0.95em] font-bold"># {p.name}</span>
+      <span className="mt-1 line-clamp-3 block opacity-80">{p.description}</span>
+      <span className="mt-auto flex h-1.5 overflow-hidden rounded-full" aria-hidden>
+        <span className="h-full w-full" style={{ backgroundColor: p.languageColor }} />
+      </span>
+    </span>
+  );
+}
 
 /**
- * A Wrapped "top artist" trading card, as a repository: clip + stats on the front, the
- * description, stack and links on the back. The whole card is one button that flips it.
+ * A Wrapped "top artist" trading card, as a repository: clip and stats on the front;
+ * description, features and stack on the back. The card itself is the flip button.
  */
 export default function ProjectCard({
   project: p,
@@ -27,40 +44,43 @@ export default function ProjectCard({
   onFlip: () => void;
 }) {
   const video = useRef<HTMLVideoElement>(null);
+  const [hover, setHover] = useState(false);
+  const lg = size === "lg";
+  const colab = p.url.includes("colab.research.google.com");
 
-  // Clips play only on the visible face of the card on screen, and never for reduced motion.
+  // Only one clip decodes at a time: the large card on screen, or a small card under the pointer.
+  const play = active && !flipped && (lg || hover);
   useEffect(() => {
     const v = video.current;
     if (!v) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (active && !flipped && !reduce) v.play().catch(() => {});
+    if (play && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) v.play().catch(() => {});
     else v.pause();
-  }, [active, flipped]);
+  }, [play]);
 
-  const lg = size === "lg";
   const stats = p.stats
     ? [
         { label: "Commits", value: String(p.stats.commits) },
         { label: "Contributors", value: String(p.stats.contributors) },
       ]
-    : [
-        { label: "Type", value: p.kind },
-        { label: "Repo", value: "Soon" },
-      ];
+    : [{ label: "Type", value: p.kind }];
 
   return (
-    <div className={`wr-card-wrap ${lg ? "wr-lg" : "wr-sm"}`}>
+    <div
+      className={`wr-card-wrap ${lg ? "wr-lg" : "wr-sm"}`}
+      onPointerEnter={() => setHover(true)}
+      onPointerLeave={() => setHover(false)}
+    >
       <button
         type="button"
         onClick={onFlip}
         aria-pressed={flipped}
-        aria-label={`${p.name} card, ${flipped ? "showing details" : "showing preview"}. Flip`}
+        aria-label={`${p.name}: ${flipped ? "details" : "preview"}. Flip card`}
         className="wr-flip"
         data-flipped={flipped}
       >
         <span className="wr-flip-inner">
           {/* Front */}
-          <span className="wr-face wr-front" aria-hidden={flipped}>
+          <span className="wr-face wr-front wr-holo" aria-hidden={flipped}>
             <span className="wr-body">
               <span className="wr-media">
                 {p.media ? (
@@ -71,22 +91,19 @@ export default function ProjectCard({
                     muted
                     loop
                     playsInline
-                    preload={active ? "auto" : "none"}
+                    preload={lg && active ? "auto" : "none"}
                     tabIndex={-1}
                   />
                 ) : (
-                  <span className="flex h-full w-full flex-col items-center justify-center gap-1.5 opacity-70">
-                    <ImageIcon size={lg ? 24 : 16} />
-                    <span className="text-[11px]">Clip coming soon</span>
-                  </span>
+                  <ReadmePreview p={p} />
                 )}
               </span>
-              <span className={`wr-name ${p.name.length > 14 ? "wr-name-long" : ""}`}>{p.name}</span>
+              <span className="wr-name">{p.name}</span>
               <span className="wr-stats">
                 {stats.map((s) => (
-                  <span key={s.label} className="flex flex-col">
+                  <span key={s.label} className="flex min-w-0 flex-col">
                     <span className="wr-stat-label">{s.label}</span>
-                    <span className="wr-stat-value">{s.value}</span>
+                    <span className="wr-stat-value truncate">{s.value}</span>
                   </span>
                 ))}
               </span>
@@ -94,8 +111,8 @@ export default function ProjectCard({
             <span className="wr-spine">
               <MarkGithubIcon size={lg ? 16 : 12} />
               <span className="wr-spine-title">GITHUB WRAPPED {CONTENT.projects.year}</span>
-              <span className="wr-spine-sub">{ORDINAL[rank - 1]} top project</span>
-              <span className="wr-spine-sub tabular-nums">#{rank}</span>
+              {lg && <span className="wr-spine-sub">{ORDINAL[rank - 1]} top project</span>}
+              <span className="wr-spine-num tabular-nums">#{rank}</span>
             </span>
           </span>
 
@@ -105,45 +122,39 @@ export default function ProjectCard({
               <span className="wr-chip">{p.kind}</span>
               <span className="wr-stat-label tabular-nums">#{rank}</span>
             </span>
-            <span className={`mt-3 font-extrabold leading-tight tracking-[-0.02em] text-balance ${lg ? "text-xl" : "text-base"}`}>
-              {p.name}
-            </span>
-            <span className={`mt-2 text-pretty opacity-85 ${lg ? "text-sm leading-relaxed" : "line-clamp-4 text-xs leading-snug"}`}>
-              {p.description}
-            </span>
-            <span className="wr-stat-label mt-auto pt-3">Built with</span>
-            <span className="mt-1.5 flex flex-wrap gap-1">
-              {p.stack.slice(0, lg ? 6 : 4).map((t) => (
-                <span key={t} className="wr-chip">{t}</span>
+            <span className="wr-back-name">{p.name}</span>
+            <span className="wr-back-desc">{p.description}</span>
+            <span className="wr-features">
+              {p.features.slice(0, lg ? 4 : 2).map((f) => (
+                <span key={f} className="flex gap-1.5">
+                  <CheckIcon size={lg ? 14 : 10} className="mt-[0.15em] shrink-0 opacity-70" />
+                  <span>{f}</span>
+                </span>
               ))}
             </span>
-            <span className="mt-3 flex items-center gap-1.5 text-xs">
+            {lg && (
+              <span className="wr-stack mt-auto flex flex-wrap gap-1 pt-2">
+                {p.stack.slice(0, 6).map((t) => (
+                  <span key={t} className="wr-chip">{t}</span>
+                ))}
+              </span>
+            )}
+            <span className={`flex items-center gap-1.5 ${lg ? "mt-2 text-xs" : "mt-auto text-[10px]"}`}>
               <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ backgroundColor: p.languageColor }} />
               {p.language}
-              {p.stats && <span className="opacity-70">· shipped {p.stats.shipped}</span>}
+              {lg && p.stats && <span className="opacity-70">· shipped {p.stats.shipped}</span>}
             </span>
           </span>
         </span>
       </button>
 
-      {/* Links sit outside the flip button so they stay real, focusable links. */}
-      <span className={`wr-links ${flipped ? "is-shown" : ""}`}>
-        {p.url ? (
-          <a href={p.url} target="_blank" rel="noreferrer" tabIndex={flipped ? 0 : -1} className="wr-link">
-            <RepoIcon size={14} />
-            <span className="truncate">{p.repo}</span>
-            <ArrowUpRightIcon size={14} className="shrink-0" />
-          </a>
-        ) : (
-          <span className="wr-link opacity-70">
-            <RepoIcon size={14} /> Repo coming soon
-          </span>
-        )}
-        {"notebook" in p && p.notebook && (
-          <a href={p.notebook} target="_blank" rel="noreferrer" tabIndex={flipped ? 0 : -1} className="wr-link">
-            <BookIcon size={14} /> Notebook <ArrowUpRightIcon size={14} />
-          </a>
-        )}
+      {/* Links live outside the flip button so they stay real, focusable links. */}
+      <span className="wr-links">
+        <a href={p.url} target="_blank" rel="noreferrer" className="wr-link" aria-label={colab ? `${p.name} on Google Colab` : `${p.repo} on GitHub`}>
+          {colab ? <BookIcon size={lg ? 16 : 14} /> : <MarkGithubIcon size={lg ? 16 : 14} />}
+          {lg && <span className="truncate">{p.repo}</span>}
+          <ArrowUpRightIcon size={12} className="shrink-0 opacity-70" />
+        </a>
       </span>
     </div>
   );

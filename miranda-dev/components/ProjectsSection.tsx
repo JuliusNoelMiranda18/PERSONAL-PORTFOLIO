@@ -2,224 +2,301 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   MarkGithubIcon,
-  RepoIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   ArrowUpRightIcon,
+  SyncIcon,
 } from "@primer/octicons-react";
 import { CONTENT } from "@/lib/content";
 
-const SLIDE_MS = 7000;
+import CountUp from "@/components/CountUp";
+import RippleGrid from "@/components/wrapped/RippleGrid";
+import ProjectCard, { type Project } from "@/components/wrapped/ProjectCard";
+
 const OWNER = CONTENT.overview.handle.replace("@", "");
+const { title, subtitle, year, firstCommit, items } = CONTENT.projects;
+const TOP = items.slice(0, 5);
+const REST = items.slice(5);
+const COMMITS = items.reduce((n, p) => n + (p.stats?.commits ?? 0), 0);
+const REPOS = items.filter((p) => p.stats).length;
+const LANGS = (() => {
+  const m = new Map<string, { n: number; color: string }>();
+  items
+    .filter((p) => !p.language.startsWith("["))
+    .forEach((p) => m.set(p.language, { n: (m.get(p.language)?.n ?? 0) + 1, color: p.languageColor }));
+  return [...m.entries()].sort((a, b) => b[1].n - a[1].n);
+})();
 
-type Repo = (typeof CONTENT.projects.items)[number];
+const stagger = (n: number) => ({ "--d": `${n * 110}ms` }) as React.CSSProperties;
 
-/** Count repos per key, sorted high to low. */
-function tally(keys: string[]) {
-  const map = new Map<string, number>();
-  keys.forEach((k) => map.set(k, (map.get(k) ?? 0) + 1));
-  return [...map.entries()].sort((a, b) => b[1] - a[1]);
-}
-
-/** Slide wrapper: staggered entrance for anything marked with data-in. */
-function Slide({ tone, children }: { tone: string; children: React.ReactNode }) {
+/** Four-point sparkle, like the ones around Wrapped's #1 card. */
+function Sparkle({ style }: { style: React.CSSProperties }) {
   return (
-    <div
-      className={`wrapped-slide ${tone} flex h-full w-full flex-col justify-end gap-8 p-6 pt-12 sm:p-10 sm:pt-14 lg:p-14 lg:pt-16`}
-    >
-      {children}
-    </div>
+    <svg viewBox="0 0 24 24" className="wr-sparkle" style={style} aria-hidden>
+      <path d="M12 0c.6 6.4 5.6 11.4 12 12-6.4.6-11.4 5.6-12 12-.6-6.4-5.6-11.4-12-12C6.4 11.4 11.4 6.4 12 0Z" />
+    </svg>
   );
 }
 
-const stagger = (n: number) => ({ "--d": `${n * 90}ms` }) as React.CSSProperties;
+const SPARKS = [
+  { left: "8%", top: "20%", "--s": "1.1", "--d": "0ms" },
+  { left: "86%", top: "14%", "--s": "0.7", "--d": "400ms" },
+  { left: "90%", top: "62%", "--s": "1.3", "--d": "900ms" },
+  { left: "5%", top: "68%", "--s": "0.8", "--d": "1300ms" },
+  { left: "76%", top: "86%", "--s": "0.6", "--d": "200ms" },
+  { left: "18%", top: "88%", "--s": "0.9", "--d": "700ms" },
+] as unknown as React.CSSProperties[];
+
+type Slide = { id: string; label: string; auto: boolean; ripple?: boolean; hint?: string };
+
+const SLIDES: Slide[] = [
+  { id: "intro", label: "Intro", auto: true, ripple: true },
+  { id: "first", label: "First commit", auto: true },
+  { id: "commits", label: "Commits", auto: true, ripple: true },
+  { id: "langs", label: "Top languages", auto: true },
+  { id: "sealed", label: "Shipped projects", auto: true },
+  { id: "pack", label: "Card pack", auto: false, hint: "Tap the pack to rip it open" },
+  ...[5, 4, 3, 2, 1].map((r) => ({ id: `card-${r}`, label: `Top project number ${r}`, auto: false, hint: "Tap the card to flip · swipe or → for next" })),
+  { id: "summary", label: "Top projects", auto: true, ripple: true },
+  { id: "rest", label: "The rest of the deck", auto: false, hint: "Tap any card to flip it" },
+  { id: "outro", label: "Outro", auto: false, ripple: true },
+];
+const REST_INDEX = SLIDES.findIndex((s) => s.id === "rest");
 
 /**
- * Projects as a "Wrapped"-style story: full-bleed colour slides, huge numbers and a
- * ranked top list, with GitHub details kept (language bar, repo names, topics).
+ * Projects as "GitHub Wrapped": a Spotify Wrapped-style story in the site's own colours,
+ * whose main act is a Top 5 trading-card countdown of projects you flip to read.
  */
 export default function ProjectsSection() {
-  const { title, subtitle, items } = CONTENT.projects;
   const [index, setIndex] = useState(0);
   const [inView, setInView] = useState(false);
-  const [hover, setHover] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
+  const [paused, setPaused] = useState(false);
+  const [flipped, setFlipped] = useState<Record<string, boolean>>({});
+  const [ripping, setRipping] = useState(false);
+  const stage = useRef<HTMLDivElement>(null);
+  const swipe = useRef<{ x: number; y: number } | null>(null);
 
-  const languages = tally(items.map((r) => r.language));
-  const topLang = languages[0];
-  const categories = tally(items.flatMap((r) => [...r.category]));
-  const ranked: Repo[] = items.slice(0, 5);
-  const topics = new Set(items.flatMap((r) => r.topics.filter((t) => !t.startsWith("["))));
+  const count = SLIDES.length;
+  const go = useCallback((n: number) => setIndex(Math.max(0, Math.min(count - 1, n))), [count]);
+  const flip = (id: string) => setFlipped((f) => ({ ...f, [id]: !f[id] }));
+  const slide = SLIDES[index];
 
-  const slides = [
-    // 1. Intro
-    <Slide key="intro" tone="tone-green">
-      <div>
-        <p data-in style={stagger(1)} className="text-lg font-medium sm:text-2xl">
-          This is what I shipped.
-        </p>
-        <p data-in style={stagger(2)} className="wrapped-huge mt-2">
-          {items.length}
-        </p>
-        <p data-in style={stagger(3)} className="mt-2 text-2xl font-semibold sm:text-4xl">
-          public repositories
-        </p>
-      </div>
-      <p data-in style={stagger(4)} className="flex items-center gap-2 text-sm opacity-80 sm:text-base">
-        <MarkGithubIcon size={20} /> {languages.length} languages · {topics.size} topics
-      </p>
-    </Slide>,
-
-    // 2. Top language
-    <Slide key="lang" tone="tone-purple">
-      <div>
-        <p data-in style={stagger(0)} className="mb-3 text-lg font-medium sm:text-2xl">
-          My top language
-        </p>
-        <p data-in style={stagger(1)} className="wrapped-big">
-          {topLang[0]}
-        </p>
-        <p data-in style={stagger(2)} className="mt-2 text-lg sm:text-2xl">
-          in {topLang[1]} of {items.length} repos
-        </p>
-      </div>
-      {/* GitHub's language bar */}
-      <div data-in style={stagger(3)}>
-        <div className="flex h-3 w-full overflow-hidden rounded-full bg-white/20" role="img" aria-label="Language breakdown">
-          {languages.map(([name, n]) => {
-            const color = items.find((r) => r.language === name)?.languageColor;
-            return <span key={name} style={{ width: `${(n / items.length) * 100}%`, backgroundColor: color }} />;
-          })}
-        </div>
-        <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
-          {languages.map(([name, n]) => (
-            <li key={name} className="flex items-center gap-1.5">
-              <span
-                className="inline-block h-3 w-3 rounded-full"
-                style={{ backgroundColor: items.find((r) => r.language === name)?.languageColor }}
-              />
-              <span className="font-semibold">{name}</span>
-              <span className="opacity-75">{Math.round((n / items.length) * 100)}%</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </Slide>,
-
-    // 3. Top repos
-    <Slide key="top" tone="tone-orange">
-      <p data-in style={stagger(0)} className="text-lg font-medium sm:text-2xl">
-        My top repositories
-      </p>
-      <ol className="flex flex-col gap-2 sm:gap-3">
-        {ranked.map((r, i) => (
-          <li key={r.id} data-in style={stagger(i + 1)}>
-            <a
-              href={r.url}
-              target="_blank"
-              rel="noreferrer"
-              className="group flex items-baseline gap-3 sm:gap-5"
-            >
-              <span className="wrapped-rank w-8 shrink-0 sm:w-14">{i + 1}</span>
-              <span className="min-w-0 flex-1">
-                <span
-                  className={`block truncate font-mono font-bold underline-offset-4 group-hover:underline ${
-                    i === 0 ? "text-2xl sm:text-5xl" : "text-base sm:text-2xl"
-                  }`}
-                >
-                  {r.name}
-                </span>
-                {i === 0 && (
-                  <span className="mt-1 line-clamp-2 block text-sm opacity-85 sm:text-base">{r.description}</span>
-                )}
-              </span>
-              <span className="hidden shrink-0 items-center gap-1.5 text-sm sm:flex">
-                <span className="inline-block h-3 w-3 rounded-full" style={{ backgroundColor: r.languageColor }} />
-                {r.language}
-              </span>
-            </a>
-          </li>
-        ))}
-      </ol>
-    </Slide>,
-
-    // 4. Categories
-    <Slide key="cats" tone="tone-blue">
-      <div>
-        <p data-in style={stagger(0)} className="mb-3 text-lg font-medium sm:text-2xl">
-          What I build
-        </p>
-        <p data-in style={stagger(1)} className="wrapped-big">
-          {categories[0][0]}
-          <span className="opacity-60"> first.</span>
-        </p>
-      </div>
-      <ul className="flex flex-col gap-3">
-        {categories.map(([name, n], i) => (
-          <li key={name} data-in style={stagger(i + 2)} className="flex items-center gap-3 text-sm sm:text-lg">
-            <span className="w-24 shrink-0 font-semibold sm:w-32">{name}</span>
-            <span className="h-3 flex-1 overflow-hidden rounded-full bg-white/20 sm:h-4">
-              <span
-                className="wrapped-bar block h-full rounded-full bg-white"
-                style={{ width: `${(n / items.length) * 100}%`, "--d": `${(i + 3) * 90}ms` } as React.CSSProperties}
-              />
-            </span>
-            <span className="w-6 text-right font-mono tabular-nums">{n}</span>
-          </li>
-        ))}
-      </ul>
-    </Slide>,
-
-    // 5. Outro with every repo
-    <Slide key="outro" tone="tone-mint">
-      <div>
-        <p data-in style={stagger(1)} className="wrapped-big">
-          Dig into
-          <br />
-          the code.
-        </p>
-        <ul data-in style={stagger(2)} className="mt-5 flex flex-wrap gap-2">
-          {items.map((r) => (
-            <li key={r.id}>
-              <a
-                href={r.url}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-current/40 px-3 py-1 font-mono text-xs transition-colors duration-150 hover:bg-(--wt) hover:text-(--wb) sm:text-sm"
-              >
-                <RepoIcon size={14} />
-                <span className="truncate">{r.name}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <a
-        data-in
-        style={stagger(3)}
-        href={`https://github.com/${OWNER}`}
-        target="_blank"
-        rel="noreferrer"
-        className="pressable inline-flex w-fit items-center gap-2 rounded-full bg-(--wt) px-5 py-2.5 text-sm font-semibold text-(--wb) sm:text-base"
-      >
-        <MarkGithubIcon size={18} /> View on GitHub <ArrowUpRightIcon size={16} />
-      </a>
-    </Slide>,
-  ];
-
-  const count = slides.length;
-  const go = useCallback((n: number) => setIndex(((n % count) + count) % count), [count]);
-
-  // Only play while on screen so the story starts when the visitor arrives.
+  // The story only plays while it is on screen.
   useEffect(() => {
-    const el = rootRef.current;
+    const el = stage.current;
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.5 });
+    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.55 });
     io.observe(el);
     return () => io.disconnect();
   }, []);
 
-  const playing = inView && !hover;
+  const ripOpen = () => {
+    if (ripping) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return go(index + 1);
+    setRipping(true);
+    window.setTimeout(() => {
+      setRipping(false);
+      go(index + 1);
+    }, 720);
+  };
+
+  const playing = inView && !paused && slide.auto;
+
+  function renderSlide(s: Slide) {
+    if (s.id === "intro")
+      return (
+        <div className="wr-center">
+          <p data-in style={stagger(0)} className="wr-lead">Buckle up.</p>
+          <h3 data-in style={stagger(2)} className="wr-display mt-3">
+            GitHub Wrapped <span className="wr-hl">{year}</span>
+          </h3>
+          <p data-in style={stagger(4)} className="wr-note mt-5">My year in code, told like a playlist.</p>
+        </div>
+      );
+
+    if (s.id === "first")
+      return (
+        <div className="wr-center">
+          <p data-in style={stagger(0)} className="wr-lead">Let&apos;s start at the very beginning</p>
+          <p data-in style={stagger(2)} className="wr-display wr-hl mt-4">
+            {firstCommit.date}
+            <br />
+            {firstCommit.time}
+          </p>
+          <p data-in style={stagger(4)} className="wr-note mt-5">
+            My first commit of {year} went to <strong>{firstCommit.project}</strong>.
+          </p>
+        </div>
+      );
+
+    if (s.id === "commits")
+      return (
+        <div className="wr-center">
+          <p data-in style={stagger(0)} className="wr-lead">We kept a tally.</p>
+          <p data-in style={stagger(1)} className="wr-huge wr-hl tabular-nums">
+            <CountUp value={String(COMMITS)} />
+          </p>
+          <p data-in style={stagger(2)} className="wr-display-sm">commits</p>
+          <p data-in style={stagger(4)} className="wr-note mt-4">
+            landed across {REPOS} project repos, mine and my teammates&apos;.
+          </p>
+        </div>
+      );
+
+    if (s.id === "langs")
+      return (
+        <div className="wr-left">
+          <p data-in style={stagger(0)} className="wr-lead">My top languages</p>
+          <ol className="mt-6 w-full max-w-xl">
+            {LANGS.map(([name, { n, color }], i) => (
+              <li key={name} data-in style={stagger(i + 1)} className="wr-row">
+                <span className="wr-row-rank">{i + 1}</span>
+                <span className="wr-row-name">{name}</span>
+                <span className="ml-auto flex shrink-0 items-center gap-2 text-sm opacity-80">
+                  <span className="inline-block h-3 w-3 rounded-full" style={{ backgroundColor: color }} />
+                  {n} {n === 1 ? "project" : "projects"}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      );
+
+    if (s.id === "sealed")
+      return (
+        <div className="wr-center">
+          <p data-in style={stagger(0)} className="wr-display">
+            I shipped <span className="wr-hl">{items.length}</span> projects.
+          </p>
+          <p data-in style={stagger(2)} className="wr-note mt-4">My top five are sealed inside.</p>
+        </div>
+      );
+
+    if (s.id === "pack")
+      return (
+        <div className="wr-center">
+          <button
+            type="button"
+            onClick={ripOpen}
+            className="wr-pack wr-deal"
+            data-ripping={ripping}
+            aria-label="Rip open the pack of my top 5 projects"
+          >
+            <span className="wr-pack-strip wr-holo" aria-hidden />
+            <span className="wr-pack-body wr-holo">
+              <span className="wr-pack-title">
+                My
+                <br />
+                Top 5
+                <br />
+                Projects
+              </span>
+              <span className="wr-pack-spine">
+                <MarkGithubIcon size={14} /> GITHUB WRAPPED {year}
+              </span>
+              <span className="wr-pack-foot">
+                <span>Trading card pack</span>
+                <span className="tabular-nums">#1–5</span>
+              </span>
+            </span>
+          </button>
+        </div>
+      );
+
+    if (s.id.startsWith("card-")) {
+      const rank = Number(s.id.slice(5));
+      const p = TOP[rank - 1];
+      const top = rank === 1;
+      return (
+        <div className="wr-center">
+          {top && SPARKS.map((st, i) => <Sparkle key={i} style={st} />)}
+          <p data-in style={stagger(0)} className={top ? "wr-lead" : "wr-rank"}>
+            {top ? "My top project" : `#${rank}`}
+          </p>
+          <div className="wr-deal relative mt-3">
+            <span className="wr-deck" style={{ "--n": Math.min(rank - 1, 3) } as React.CSSProperties} aria-hidden />
+            <ProjectCard project={p} rank={rank} active flipped={!!flipped[p.id]} onFlip={() => flip(p.id)} />
+          </div>
+        </div>
+      );
+    }
+
+    if (s.id === "summary")
+      return (
+        <div className="wr-center">
+          <p data-in style={stagger(0)} className="wr-lead">My top projects</p>
+          <div data-in style={stagger(1)} className="wr-summary mt-5">
+            <div className="wr-collage" aria-hidden>
+              {TOP.map((p, i) => (
+                <span key={p.id} className={`wr-bubble wr-bubble-${i + 1}`}>
+                  {p.media ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={p.media.poster} alt="" loading="lazy" decoding="async" />
+                  ) : (
+                    p.name[0]
+                  )}
+                </span>
+              ))}
+            </div>
+            <ol className="mt-5 flex flex-col gap-1">
+              {TOP.map((p, i) => (
+                <li key={p.id} className="flex items-baseline gap-3">
+                  <span className="w-4 text-right text-sm tabular-nums opacity-70">{i + 1}</span>
+                  <span className="truncate text-lg font-extrabold tracking-[-0.02em]">{p.name}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
+      );
+
+    if (s.id === "rest")
+      return (
+        <div className="wr-center w-full">
+          <p data-in style={stagger(0)} className="wr-lead">And the rest of the deck</p>
+          <ul className="wr-rest mt-4">
+            {REST.map((p: Project, i) => (
+              <li key={p.id} data-in style={stagger(i + 1)}>
+                <ProjectCard
+                  project={p}
+                  rank={i + 6}
+                  size="sm"
+                  active={index === REST_INDEX}
+                  flipped={!!flipped[p.id]}
+                  onFlip={() => flip(p.id)}
+                />
+              </li>
+            ))}
+          </ul>
+        </div>
+      );
+
+    return (
+      <div className="wr-center">
+        <p data-in style={stagger(0)} className="wr-display">
+          Whew,
+          <br />
+          what a year.
+        </p>
+        <p data-in style={stagger(2)} className="wr-note mt-4">Now go bask in the code.</p>
+        <div data-in style={stagger(3)} className="mt-7 flex flex-wrap justify-center gap-3">
+          <a href={`https://github.com/${OWNER}`} target="_blank" rel="noreferrer" className="wr-btn wr-btn-primary pressable">
+            <MarkGithubIcon size={16} /> View on GitHub <ArrowUpRightIcon size={14} />
+          </a>
+          <button
+            type="button"
+            onClick={() => {
+              setFlipped({});
+              go(0);
+            }}
+            className="wr-btn pressable"
+          >
+            <SyncIcon size={16} /> Replay
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <section id="projects" className="mx-auto max-w-[1280px] px-4 py-16 md:px-8 md:py-24">
@@ -229,63 +306,72 @@ export default function ProjectsSection() {
       </div>
 
       <div
-        ref={rootRef}
-        role="group"
+        ref={stage}
+        role="region"
         aria-roledescription="carousel"
-        aria-label="Projects wrapped"
+        aria-label={`GitHub Wrapped, slide ${index + 1} of ${count}: ${slide.label}`}
         tabIndex={0}
         onKeyDown={(e) => {
+          if (e.target !== e.currentTarget) return;
           if (e.key === "ArrowRight") go(index + 1);
           if (e.key === "ArrowLeft") go(index - 1);
         }}
-        onMouseEnter={() => setHover(true)}
-        onMouseLeave={() => setHover(false)}
-        className="reveal relative mt-6 mx-auto aspect-[4/5] min-h-[560px] w-full overflow-hidden rounded-2xl border border-line outline-offset-4 sm:aspect-[16/10] lg:aspect-[16/9]"
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+        onPointerDown={(e) => (swipe.current = { x: e.clientX, y: e.clientY })}
+        onPointerUp={(e) => {
+          const s = swipe.current;
+          swipe.current = null;
+          if (!s) return;
+          const dx = e.clientX - s.x;
+          if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(e.clientY - s.y)) go(index + (dx < 0 ? 1 : -1));
+        }}
+        className="wr-stage wr-zoom mt-6"
+        data-live={inView}
       >
-        {/* Story progress: GitHub-green segments */}
-        <div className="absolute inset-x-4 top-4 z-20 flex gap-1.5 sm:inset-x-8">
-          {slides.map((_, i) => (
+        {slide.ripple && (
+          <>
+            <RippleGrid className="wr-ripple-top" />
+            <RippleGrid className="wr-ripple-bottom" />
+          </>
+        )}
+
+        {/* Story progress */}
+        <div className="wr-progress">
+          {SLIDES.map((sl, i) => (
             <button
-              key={i}
+              key={sl.id}
               type="button"
-              aria-label={`Go to slide ${i + 1}`}
-              aria-current={i === index}
+              aria-label={`Go to slide ${i + 1}: ${sl.label}`}
+              aria-current={i === index ? "step" : undefined}
               onClick={() => go(i)}
-              className="wrapped-seg h-1.5 flex-1 cursor-pointer overflow-hidden rounded-full bg-black/25"
+              className="wr-seg"
             >
               <span
                 key={i === index ? `on-${index}` : `off-${i}`}
-                className="wrapped-fill block h-full rounded-full bg-white"
-                data-state={i < index ? "done" : i === index ? "on" : "off"}
+                className="wr-seg-fill"
+                data-state={i < index ? "done" : i === index ? (sl.auto ? "on" : "done") : "off"}
                 data-playing={playing}
-                style={{ "--dur": `${SLIDE_MS}ms` } as React.CSSProperties}
                 onAnimationEnd={() => i === index && go(index + 1)}
               />
             </button>
           ))}
         </div>
 
-        <div key={index} className="h-full w-full" aria-live={playing ? "off" : "polite"}>
-          {slides[index]}
+        <div key={index} className="wr-slide" aria-live={playing ? "off" : "polite"}>
+          {renderSlide(slide)}
         </div>
 
-        {/* Tap zones + arrows */}
-        <button
-          type="button"
-          aria-label="Previous slide"
-          onClick={() => go(index - 1)}
-          className="absolute inset-y-10 left-0 z-10 flex w-1/4 cursor-pointer items-center justify-start pl-2 opacity-0 transition-opacity duration-150 hover:opacity-100 focus-visible:opacity-100"
-        >
-          <span className="rounded-full bg-black/40 p-2 text-white"><ChevronLeftIcon size={20} /></span>
-        </button>
-        <button
-          type="button"
-          aria-label="Next slide"
-          onClick={() => go(index + 1)}
-          className="absolute inset-y-10 right-0 z-10 flex w-1/4 cursor-pointer items-center justify-end pr-2 opacity-0 transition-opacity duration-150 hover:opacity-100 focus-visible:opacity-100"
-        >
-          <span className="rounded-full bg-black/40 p-2 text-white"><ChevronRightIcon size={20} /></span>
-        </button>
+        {/* Prev / next, with the slide's hint between them */}
+        <div className="wr-nav">
+          <button type="button" onClick={() => go(index - 1)} disabled={index === 0} aria-label="Previous slide" className="wr-nav-btn pressable">
+            <ChevronLeftIcon size={20} />
+          </button>
+          <p className="wr-hint">{slide.hint}</p>
+          <button type="button" onClick={() => go(index + 1)} disabled={index === count - 1} aria-label="Next slide" className="wr-nav-btn pressable">
+            <ChevronRightIcon size={20} />
+          </button>
+        </div>
       </div>
     </section>
   );

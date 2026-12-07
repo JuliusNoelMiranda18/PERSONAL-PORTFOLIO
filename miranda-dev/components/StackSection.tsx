@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { CheckIcon, ChevronDownIcon, ArrowRightIcon } from "@primer/octicons-react";
 import { CONTENT } from "@/lib/content";
 
+
 /** Language share across the projects, like GitHub's repository "Languages" bar. */
 function languageBreakdown() {
   const counts = new Map<string, { color: string; n: number }>();

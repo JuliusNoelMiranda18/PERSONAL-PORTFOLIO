@@ -4,6 +4,7 @@ import { UnfoldIcon, FoldIcon } from "@primer/octicons-react";
 import ThemedImage from "@/components/ThemedImage";
 import { CONTENT } from "@/lib/content";
 
+
 interface TimelineItem {
   id: string;
   role: string;
